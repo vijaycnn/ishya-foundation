@@ -5,7 +5,7 @@ let MentorDataProvider = {
 
   getHomePageTestimonialList: async () => {
     return new Promise(async function (resolve, reject) {
-      let filter = { status:1, isdeleted: 0 };
+      let filter = { status:1, isdeleted: 0, rating:null, programId:null };
       let columns = ["id", "name", "title", "fileUrl", "remark1"];
     
       await conn.Mentors.findAll({

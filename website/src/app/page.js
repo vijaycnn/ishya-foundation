@@ -10,6 +10,7 @@ import Projects from "@/Components/home/Projects";
 import Partners from "@/Components/home/Partners";
 import ZigZagSection from "@/Components/home/ZigZagSection";
 import FeatureSection from "@/Components/home/FeatureSection";
+import FloatingWhatsAppButton from "@/Components/FloatingWhatsappButton";
 
 export default async function HomePage() {
   const homeData = await getHomePage();
@@ -28,7 +29,8 @@ export default async function HomePage() {
     <main>
       <div>
         <Banner data={homeData.PageBanners?.[0]} />
-
+        <FloatingWhatsAppButton phoneNumber="+919871005650" message="Hello! I need some help." /> {/* Use the component */}
+      
         <About data={homeData.PageAbouts?.[0]} />
         <AreasCoveredComponent data={homeData.PageMaps?.[0]} />
         <Projects homeData={homeData} data={homeData.projects} />
