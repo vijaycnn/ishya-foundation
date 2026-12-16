@@ -13,7 +13,8 @@ const FloatingWhatsAppButton = ({ phoneNumber, message }) => {
 
     return (
         <div className="floating-whatsapp-button" onClick={handleWhatsAppClick}>
-            <i className="fab fa-whatsapp"></i> {/* Use a WhatsApp icon (Font Awesome is recommended) */}
+            {/* <i className="fab fa-whatsapp"></i> */}
+             {/* Use a WhatsApp icon (Font Awesome is recommended) */}
             <span>How Can I Help You?</span>
         </div>
     );

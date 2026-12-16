@@ -64,7 +64,7 @@ const Testimonial = ( {homeData, data} ) => {
         </div>
       </div>
       {/* Marker for testimonials */}
-      {/* <div className="testimonial-markers">
+      <div className="testimonial-markers">
         {testimonials.map((_, index) => (
           <span
             key={index}
@@ -72,7 +72,7 @@ const Testimonial = ( {homeData, data} ) => {
             onClick={() => setCurrentIndex(index)}
           ></span>
         ))}
-      </div> */}
+      </div>
     </div>
   );
 };
