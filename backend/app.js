@@ -6,6 +6,7 @@ var http = require('http');
 const bodyParser = require('body-parser');
 const cors = require("cors");
 const fs = require('fs');
+const { publicApiLimiter, strictApiLimiter } = require("./middleware/rateLimiter");
 const helmet = require("helmet");
 
 const dotenv = require('dotenv');
@@ -85,6 +86,19 @@ app.use(async function (req, res, next) {
   next();
  });
 
+ //  app.use(cors({
+//     origin: '*',
+//     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+//     allowedHeaders: [
+//         'Origin',
+//         'X-Requested-With',
+//         'Content-Type',
+//         'Accept',
+//         'Authorization'
+//     ],
+//     credentials: false
+// }));
+
 app.use(async function (req, res, next) {
   if (req.method == 'POST' || req.method == 'GET' || req.method == 'OPTIONS') {
       next();
@@ -96,21 +110,20 @@ app.use(async function (req, res, next) {
 
 
 // let routePrefix = process.env.ROUTE_PREFIX.trim();
-
-app.use('/api/program',  programRouter);
-app.use('/api/mentor',  mentorRouter);
-app.use('/api/learningpage',  learningpageRouter);
-app.use('/api/gallery',  galleryRouter);
-app.use('/api/page',  pageRouter);
+app.use('/api/page',  publicApiLimiter, pageRouter);
+app.use('/api/blog',  publicApiLimiter, blogRouter);
+app.use('/api/gallery', publicApiLimiter, galleryRouter);
+app.use('/api/program', publicApiLimiter, programRouter);
+app.use('/api/mentor',  publicApiLimiter, mentorRouter);
+app.use('/api/donate',  donateRouter);
 app.use('/api/partner',  partnerRouter);
 app.use('/api/contactus',  contactRouter);
-app.use('/api/donate',  donateRouter);
-app.use('/api/blog',  blogRouter);
 app.use('/api/partnership',  partnershipRouter);
+app.use('/api/learningpage',  learningpageRouter);
+app.use('/api/enquiry',  enquiryRouter);
 
 //////
 app.use('/api/user',  userRouter);
-app.use('/api/enquiry',  enquiryRouter);
 app.use('/api/location',  locationRouter);
 app.use('/api/faq',  faqRouter);
 app.use('/api/banner',  bannerRouter);
@@ -129,15 +142,6 @@ app.set('port', port);
 /**
  * Create HTTP server.
  */
-// const keyFile = __dirname + '/config/star_havells_com.key';
-// const crtFile = __dirname + '/config/star_havells_com.crt';
-// // console.log('keyFile', keyFile);
-
-// var options = {
-//   key: fs.readFileSync(keyFile),
-//   cert: fs.readFileSync(crtFile),
-//   // ca: fs.readFileSync("/home/ec2-user/IntermediateCA23.crt"),
-// };
 var server = http.createServer(app);
 
 /**

@@ -9,11 +9,13 @@ const callAPI = async (endURL)=> {
     }
   const url = API_BASE_URL+endURL;
   console.log('API Endpoint >>>>', url);
-  const response = await fetch(url,{
-      next: {
-        revalidate: 300, // 5 minutes
-      },
-    }
+  const response = await fetch(url
+    // ,{
+    // // cache: "no-store",  
+    // next: {
+    //     revalidate: 300, // 5 minutes
+    //   },
+    // }
   );
 
   if (!response.ok) {
