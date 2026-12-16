@@ -45,6 +45,7 @@ import Partnershippage from "./pages/Partnershippage";
 
 ////////////////
 import Participate from "./pages/Participate";
+import ContactUsers from "./pages/ContactUsers";
 import Faqs from "./pages/master/Faq";
 import AddFaq from "./pages/master/AddFaq";
 import EditFaq from "./pages/master/EditFaq";
@@ -433,6 +434,17 @@ function App() {
             }
           />
 
+
+          <Route
+            path={`${adminAlias}/contactUsers`}
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated}>
+                <Layout setIsAuthenticated={setIsAuthenticated}>
+                  <ContactUsers />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
 
           /////////////Not in use /////////////////
           <Route

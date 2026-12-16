@@ -22,6 +22,7 @@ import {
   BiCard,
   BiIdCard,
   BiCommand,
+  BiMessageDetail,
 } from "react-icons/bi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 
@@ -207,6 +208,16 @@ const Sidebar = () => {
                     <BiPhone />
                   </span>
                   <span className="nav-link-text">Contact Us</span>
+                </Link>
+
+                <Link
+                  to={`${adminAlias}/contactUsers`}
+                  className={`nav-link ${isActive([`${adminAlias}/contactUsers`]) ? "active" : ""}`}
+                >
+                  <span className="nav-link-icon">
+                    <BiMessageDetail />
+                  </span>
+                  <span className="nav-link-text">Contact Enquiries</span>
                 </Link>
 
                 <Link
