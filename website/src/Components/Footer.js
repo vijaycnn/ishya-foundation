@@ -1,48 +1,64 @@
 "use client";
 
 import media from "@/lib/media";
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import "../Styles/Footer.css";
+import {
+  EMAIL_MAX_LENGTH,
+  SUCCESS_MESSAGE_TIMEOUT,
+  SUBSCRIBE_MESSAGES,
+  isFramed,
+  subscribeEmail,
+  validateSubscribeEmail,
+} from "@/lib/subscribe";
 import Logo from "../Images/IshyaLogo.png";
 import Link from "next/link";
 
 const Footer = ({ contactData, footer }) => {
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot, stays empty for real users
+  const [message, setMessage] = useState(null); // { type: "success" | "error", text }
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false); // blocks double clicks / repeated Enter before re-render
+  const successTimerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(successTimerRef.current), []);
 
   const handleSubscribe = async (e) => {
     e.preventDefault();
-    setMessage(""); // Reset message before request
+    if (submittingRef.current) return;
 
-    if (!email) {
-      setMessage("Please enter your email.");
+    // a new attempt replaces the previous message
+    clearTimeout(successTimerRef.current);
+    setMessage(null);
+
+    // Click-jacking guard: no submissions while this page is shown inside another site's frame
+    if (isFramed()) {
+      setMessage({ type: "error", text: SUBSCRIBE_MESSAGES.framed });
       return;
     }
 
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(email)) {
-      setMessage("Please enter a valid email address.");
+    const validationError = validateSubscribeEmail(email);
+    if (validationError) {
+      setMessage({ type: "error", text: validationError });
       return;
     }
 
+    submittingRef.current = true;
+    setIsSubmitting(true);
     try {
-      const response = await fetch("http://localhost:3001/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = await response.json();
-
-      if (response.ok) {
-        setMessage("Thank you for subscribing!");
-        setEmail(""); // Clear input after success
+      const result = await subscribeEmail(email, website);
+      if (result.ok) {
+        setMessage({ type: "success", text: result.message });
+        setEmail("");
+        // success message clears after 30 sec; errors stay until the next attempt
+        successTimerRef.current = setTimeout(() => setMessage(null), SUCCESS_MESSAGE_TIMEOUT);
       } else {
-        setMessage(
-          data.error.message || "Subscription failed. Please try again.",
-        );
+        setMessage({ type: "error", text: result.message });
       }
-    } catch (error) {
-      setMessage("Error connecting to server. Try again later.");
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -131,19 +147,47 @@ const Footer = ({ contactData, footer }) => {
         {/* Column 5: Newsletter */}
         <div className="footer-column">
           <h4>Newsletter</h4>
-          <form onSubmit={handleSubscribe} className="newsletter-form">
+          {message && (
+            <p
+              className={`footer-subscribe-msg footer-subscribe-msg--${message.type}`}
+              role={message.type === "error" ? "alert" : "status"}
+            >
+              {message.text}
+            </p>
+          )}
+          <form
+            onSubmit={handleSubscribe}
+            className="newsletter-form"
+            method="post"
+            noValidate
+          >
             <input
               type="email"
+              name="email"
               placeholder="Enter your email"
               className="newsletter-input"
+              autoComplete="email"
+              maxLength={EMAIL_MAX_LENGTH}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              disabled={isSubmitting}
+              required
             />
-            <button type="submit" className="subscribe-btn">
-              Subscribe
+            {/* honeypot: hidden from people and screen readers, bots tend to fill it */}
+            <input
+              type="text"
+              name="website"
+              className="footer-hp-field"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+            />
+            <button type="submit" className="subscribe-btn" disabled={isSubmitting}>
+              {isSubmitting ? "Subscribing..." : "Subscribe"}
             </button>
           </form>
-          {message && <p className="footer-note">{message}</p>}
 
           <h4>Follow Us</h4>
           <div className="social-icons">

@@ -6,6 +6,7 @@ import "../Styles/Navbar.css";
 import Logo from "../Images/IshyaLogo.png";
 import { FaSearch, FaHandsHelping, FaBars, FaTimes } from "react-icons/fa";
 import Link from "next/link";
+import { OPEN_SUBSCRIBE_POPUP_EVENT } from "./SubscribePopup";
 
 const Navbar = ({homeData, menu}) => {
 
@@ -90,7 +91,16 @@ const Navbar = ({homeData, menu}) => {
               <Link href="/partnerships">Partnerships</Link>
             </li>
             <li>
-              <Link href="/subscribe">Subscribe to our Newsletter</Link>
+              <a
+                href="#subscribe"
+                role="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.dispatchEvent(new Event(OPEN_SUBSCRIBE_POPUP_EVENT));
+                }}
+              >
+                Subscribe to our Newsletter
+              </a>
             </li>
           </ul>
         </div>

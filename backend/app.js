@@ -25,6 +25,7 @@ const partnerRouter = require('./routes/partner.route');
 const partnershipRouter = require('./routes/partnership.route');
 const faqRouter = require('./routes/faq.route');
 const contactUserRouter = require('./routes/contactUser.route');
+const subscribeUserRouter = require('./routes/subscribeUser.route');
 
 const locationRouter = require('./routes/location.route');
 const bannerRouter = require('./routes/banner.route');
@@ -123,6 +124,7 @@ app.use('/api/partnership',  partnershipRouter);
 app.use('/api/learningpage',  learningpageRouter);
 app.use('/api/enquiry',  enquiryRouter);
 app.use('/api/contactUser',  contactUserRouter);
+app.use('/api/subscribeUser',  subscribeUserRouter);
 
 //////
 app.use('/api/user',  userRouter);

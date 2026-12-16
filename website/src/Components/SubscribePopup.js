@@ -1,28 +1,67 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import '../Styles/SubscribePopup.css';
+import {
+  EMAIL_MAX_LENGTH,
+  SUCCESS_MESSAGE_TIMEOUT,   // success message (and popup) clears after 30 sec
+  isFramed,
+  subscribeEmail,
+  validateSubscribeEmail,
+} from '@/lib/subscribe';
+
+// Other components open the popup with: window.dispatchEvent(new Event(OPEN_SUBSCRIBE_POPUP_EVENT))
+export const OPEN_SUBSCRIBE_POPUP_EVENT = 'ishya:open-subscribe-popup';
 
 const SubscribePopup = () => {
   const [showPopup, setShowPopup] = useState(false);
   const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
+  const [website, setWebsite] = useState('');           // honeypot, stays empty for real users
+  const [message, setMessage] = useState(null);          // { type: 'success' | 'error', text }
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const submittingRef = useRef(false);   // blocks double clicks / repeated Enter before re-render
+  const successTimerRef = useRef(null);
+  const autoOpenTimerRef = useRef(null);
 
   useEffect(() => {
+    // Click-jacking guard: never show the subscribe form when this site is loaded inside a frame.
+    if (isFramed()) return;
+
     const hasSeenPopup = localStorage.getItem("hasSeenPopup");
 
     if (!hasSeenPopup) {
-      const timer = setTimeout(() => {
+      autoOpenTimerRef.current = setTimeout(() => {
         setShowPopup(true);
         localStorage.setItem("hasSeenPopup", "true");
       }, 10000);
-
-      return () => clearTimeout(timer);
     }
+
+    // opened on demand, e.g. header link "Subscribe to our Newsletter"
+    const openOnRequest = () => {
+      clearTimeout(autoOpenTimerRef.current);   // no second automatic popup later
+      clearTimeout(successTimerRef.current);
+      localStorage.setItem("hasSeenPopup", "true");
+      setMessage(null);
+      setIsSubscribed(false);
+      setEmail('');
+      setWebsite('');
+      setShowPopup(true);
+    };
+    window.addEventListener(OPEN_SUBSCRIBE_POPUP_EVENT, openOnRequest);
+
+    return () => {
+      clearTimeout(autoOpenTimerRef.current);
+      window.removeEventListener(OPEN_SUBSCRIBE_POPUP_EVENT, openOnRequest);
+    };
   }, []);
 
+  useEffect(() => () => clearTimeout(successTimerRef.current), []);
+
   const handleClose = () => {
+    clearTimeout(successTimerRef.current);
+    setMessage(null);
     setShowPopup(false);
   };
 
@@ -32,75 +71,95 @@ const SubscribePopup = () => {
 
   const handleSubscribe = async (e) => {
     e.preventDefault();
-    setMessage(""); // Reset message before request
-  
-    if (!email) {
-      setMessage('Please enter your email.');
+    if (submittingRef.current || isSubscribed) return;
+
+    const validationError = validateSubscribeEmail(email);
+    if (validationError) {
+      setMessage({ type: 'error', text: validationError });
       return;
     }
-  
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailPattern.test(email)) {
-      setMessage('Please enter a valid email address.');
-      return;
-    }
-  
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
     try {
-      const response = await fetch('http://localhost:3001/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await response.json();
-  
-      if (response.ok) {
-        setMessage('Subscribed!');
+      const result = await subscribeEmail(email, website);
+      if (result.ok) {
+        setMessage({ type: 'success', text: result.message });
         setIsSubscribed(true);
-        setEmail(''); // Clear input after success
+        setEmail('');
+        clearTimeout(successTimerRef.current);
+        successTimerRef.current = setTimeout(() => {
+          setMessage(null);
+          setShowPopup(false);
+        }, SUCCESS_MESSAGE_TIMEOUT);
       } else {
-        console.log('data.error:', data);
-        console.log('data.error.message:', data.error && data.error.message);
-        setMessage(data.error && data.error.message ? data.error.message : 'Subscription failed. Please try again.');
+        setMessage({ type: 'error', text: result.message });
       }
-    } catch (error) {
-      setMessage('Error connecting to server. Try again later.');
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
   if (!showPopup) return null;
 
+  const messageBox = message && (
+    <p
+      className={`modern-message modern-message--${message.type}`}
+      role={message.type === 'error' ? 'alert' : 'status'}
+    >
+      {message.text}
+    </p>
+  );
+
   return (
-    <div className="modern-subscribe-popup">
+    <div className="modern-subscribe-popup" role="dialog" aria-modal="true" aria-label="Subscribe to our newsletter">
       <div className="modern-popup-content">
         {isSubscribed ? (
           <div className="modern-subscription-success">
             <p>Subscribed: <span role="img" aria-label="tick">✔️</span></p>
-            <button className="modern-close-btn" onClick={handleClose}>
+            {messageBox}
+            <button type="button" className="modern-close-btn" onClick={handleClose}>
               Close
             </button>
           </div>
         ) : (
           <>
-            <span className="modern-close-btn" onClick={handleClose}>
+            <button type="button" className="modern-close-btn" onClick={handleClose} aria-label="Close">
               &times;
-            </span>
+            </button>
             <div className="modern-popup-header">
               <h2>Subscribe to Our Newsletter</h2>
               <p>Stay updated with our latest news and offers.</p>
             </div>
-            <form onSubmit={handleSubscribe} className="modern-form">
+            <form onSubmit={handleSubscribe} className="modern-form" method="post" noValidate>
+              {messageBox}
               <input
                 type="email"
+                name="email"
                 placeholder="Your email address"
+                autoComplete="email"
+                maxLength={EMAIL_MAX_LENGTH}
                 value={email}
                 onChange={handleEmailChange}
+                disabled={isSubmitting}
                 required
               />
-              <button type="submit" className="modern-subscribe-btn">
-                Subscribe
+              {/* honeypot: hidden from people and screen readers, bots tend to fill it */}
+              <input
+                type="text"
+                name="website"
+                className="modern-hp-field"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+              />
+              <button type="submit" className="modern-subscribe-btn" disabled={isSubmitting}>
+                {isSubmitting ? 'Subscribing...' : 'Subscribe'}
               </button>
             </form>
-            {message && <p className="modern-message">{message}</p>}
           </>
         )}
       </div>

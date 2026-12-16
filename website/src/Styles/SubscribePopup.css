@@ -146,3 +146,42 @@
       font-size: 12px;
     }
   }
+
+/* Subscribe submit feedback */
+.modern-message--error,
+.modern-message--success {
+  margin: 0 0 15px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 0.9em;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.modern-message--error {
+  color: #842029;
+  background-color: #f8d7da;
+  border: 1px solid #f5c2c7;
+}
+
+.modern-message--success {
+  color: #0f5132;
+  background-color: #d1e7dd;
+  border: 1px solid #badbcc;
+}
+
+.modern-subscribe-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* honeypot field: kept in the form but out of sight */
+.modern-form .modern-hp-field {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

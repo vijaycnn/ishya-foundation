@@ -1,10 +1,11 @@
 import { Form, Badge, Row, Col, Button, Table, Modal } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import ReactPaginate from "react-paginate";
 import moment from "moment";
 import { BiShow } from "react-icons/bi";
 import LoadingSpinner from "../components/LoadingSpinner";
+import StatusActionIcon from "../components/StatusActionIcon";
 import Alert from "../components/Alert";
 import axiosInstance from "../helper/constants/axiosInstance";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
@@ -25,6 +26,8 @@ function ContactUsers() {
   const [items, setItems] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
+  // instant lock (state updates only apply after re-render, so rapid clicks could slip through)
+  const statusLockRef = useRef(false);
   const [alert, setAlert] = useState(null);
   const [selected, setSelected] = useState(null);
 
@@ -115,6 +118,8 @@ function ContactUsers() {
   }, [offset, perPage, filteredData]);
 
   const changeStatus = async (item) => {
+    if (statusLockRef.current) return; // one status change at a time
+    statusLockRef.current = true;
     const newStatus = item.status == 1 ? 0 : 1;
     setUpdatingId(item.id);
     await axiosInstance
@@ -148,7 +153,10 @@ function ContactUsers() {
           "danger"
         );
       })
-      .finally(() => setUpdatingId(null));
+      .finally(() => {
+        statusLockRef.current = false;
+        setUpdatingId(null);
+      });
   };
 
   // list shows a short preview; the full text is in the View popup
@@ -157,22 +165,6 @@ function ContactUsers() {
 
   // keeps long words / emails from stretching the table
   const wrapStyle = { wordBreak: "break-word", overflowWrap: "anywhere" };
-
-  const statusButton = (item, size = "sm") => (
-    <Button
-      size={size}
-      variant={item.status == 1 ? "outline-secondary" : "outline-success"}
-      disabled={updatingId === item.id}
-      onClick={() => changeStatus(item)}
-      style={{ whiteSpace: "nowrap" }}
-    >
-      {updatingId === item.id
-        ? "Updating..."
-        : item.status == 1
-        ? "Mark In-active"
-        : "Mark Active"}
-    </Button>
-  );
 
   const showItems = () => {
     return isLoading == false ? (
@@ -185,7 +177,7 @@ function ContactUsers() {
             <th>Message</th>
             <th>Submission Date</th>
             <th>Status</th>
-            <th width="190" className="col-fixed">
+            <th width="120" className="col-fixed">
               Action
             </th>
           </tr>
@@ -223,7 +215,11 @@ function ContactUsers() {
                   >
                     <BiShow />
                   </a>
-                  {statusButton(item)}
+                  <StatusActionIcon
+                    status={item.status}
+                    busy={updatingId === item.id}
+                    onClick={() => changeStatus(item)}
+                  />
                 </div>
               </td>
             </tr>
@@ -376,11 +372,18 @@ function ContactUsers() {
                 <tr>
                   <th>Status</th>
                   <td>
-                    {selected.status == 1 ? (
-                      <Badge bg="success">Active</Badge>
-                    ) : (
-                      <Badge bg="secondary">In-active</Badge>
-                    )}
+                    <div className="d-flex align-items-center gap-2">
+                      {selected.status == 1 ? (
+                        <Badge bg="success">Active</Badge>
+                      ) : (
+                        <Badge bg="secondary">In-active</Badge>
+                      )}
+                      <StatusActionIcon
+                        status={selected.status}
+                        busy={updatingId === selected.id}
+                        onClick={() => changeStatus(selected)}
+                      />
+                    </div>
                   </td>
                 </tr>
                 <tr>
@@ -394,7 +397,6 @@ function ContactUsers() {
           )}
         </Modal.Body>
         <Modal.Footer>
-          {selected && statusButton(selected)}
           <Button variant="secondary" size="sm" onClick={() => setSelected(null)}>
             Close
           </Button>
