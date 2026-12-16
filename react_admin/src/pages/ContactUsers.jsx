@@ -168,36 +168,45 @@ function ContactUsers() {
 
   const showItems = () => {
     return isLoading == false ? (
-      <Table responsive className="table v-align-middle table-striped medium">
+      <Table className="table v-align-middle table-striped medium table-fit">
+        <colgroup>
+          <col style={{ width: "5%" }} />
+          <col style={{ width: "15%" }} />
+          <col style={{ width: "21%" }} />
+          <col style={{ width: "33%" }} />
+          <col style={{ width: "10%" }} />
+          <col style={{ width: "8%" }} />
+          <col style={{ width: "8%" }} />
+        </colgroup>
         <thead>
           <tr>
-            <th>Sr. No.</th>
+            <th>Sr.</th>
             <th>Name</th>
             <th>Contact / Email</th>
             <th>Message</th>
-            <th>Submission Date</th>
+            <th>Submitted On</th>
             <th>Status</th>
-            <th width="120" className="col-fixed">
-              Action
-            </th>
+            <th>Action</th>
           </tr>
         </thead>
         <tbody className="text-muted">
           {items.map((item, $index) => (
             <tr key={item.id}>
               <td>{offset + $index + 1}</td>
-              <td style={{ maxWidth: "180px", ...wrapStyle }}>
+              <td>
                 {truncate(`${item.firstName} ${item.lastName}`, 40)}
               </td>
-              <td style={{ maxWidth: "220px", ...wrapStyle }}>
+              <td>
                 {item.phoneNumber} <br />
                 {truncate(item.email, 40)}
               </td>
-              <td style={{ maxWidth: "300px", minWidth: "200px", ...wrapStyle }}>
+              <td>
                 {truncate(item.message)}
               </td>
-              <td style={{ whiteSpace: "nowrap" }}>
-                {moment(item.createdAt).format("DD-MM-YYYY hh:mm A")}
+              <td>
+                {moment(item.createdAt).format("DD-MM-YYYY")}
+                <br />
+                {moment(item.createdAt).format("hh:mm A")}
               </td>
               <td>
                 {item.status == 1 ? (
@@ -206,12 +215,12 @@ function ContactUsers() {
                   <Badge bg="secondary">In-active</Badge>
                 )}
               </td>
-              <td className="col-fixed">
-                <div className="d-flex align-items-center gap-2">
+              <td>
+                <div className="d-flex align-items-center gap-1">
                   <a
                     title="View"
                     onClick={() => setSelected(item)}
-                    className="btn btn-icon"
+                    className="btn btn-icon p-1"
                   >
                     <BiShow />
                   </a>

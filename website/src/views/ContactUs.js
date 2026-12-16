@@ -93,7 +93,7 @@ const ContactUs = ( {data}) => {
     setIsSubmitting(true);
     try {
       const response = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL}/contactUser/create`,
+        "/backend-api/contactUser/create", // same-origin; see src/app/backend-api/[resource]/create/route.js
         formData,
       );
       if (response?.data?.status !== "success") {

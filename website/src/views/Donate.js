@@ -1,42 +1,53 @@
 "use client";
 
 import media from "@/lib/media";
-import React, { useState } from 'react';  
+import React, { useEffect, useState } from 'react';  
 import '../Styles/Donate.css';
 import { FaCaretDown } from 'react-icons/fa';
 import DonateImage from '../Images/Donate.png';
 import DonateQuote from '../Images/DonateQuote.png';
 import PageHeader from '../Components/PageHeader';
 import { useRouter } from "next/navigation";
+import { isFramed } from "@/lib/subscribe";
+import {
+  DONATION_CATEGORIES,
+  DEFAULT_DONATION_URL,
+  getDonationUrl,
+} from "@/constants/donationCategories";
 
-const donationOptions = {
-  "Send a Child to School": "https://rzp.io/rzp/donateforschool",
-  "Help Women Gain Skills": "https://rzp.io/rzp/donateforwomen",
-  "Sponsor Higher Education": "https://rzp.io/rzp/donateforhigheredu",
-  "Support Healthcare Access": "https://rzp.io/rzp/donateforhealthcare"
-};
 
 const Donate = ({pageData}) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedDonation, setSelectedDonation] = useState(""); 
+  const [selectedDonation, setSelectedDonation] = useState(""); // category key
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const router = useRouter();
+
+  // Back button from the payment page can restore this page from the browser cache still locked
+  useEffect(() => {
+    const onPageShow = (event) => {
+      if (event.persisted) setIsRedirecting(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const toggleDropdown = () => {
     setIsDropdownOpen(prevState => !prevState);
   };
 
-  const handleDonationSelect = (option) => {
-    setSelectedDonation(option);
+  const handleDonationSelect = (key) => {
+    setSelectedDonation(key);
     setIsDropdownOpen(false);
   };
 
+  const selectedLabel = DONATION_CATEGORIES.find((item) => item.key === selectedDonation)?.label;
+
   const handleDonateNow = () => {
-    if (selectedDonation && donationOptions[selectedDonation]) {
-      window.location.href = donationOptions[selectedDonation];
-    } else {
-      // Redirect to Razorpay donation form if no option is selected
-      window.location.href = "https://rzp.io/rzp/4QiMoMC";
-    }
+    // one redirect per click; never send the user to payment from inside another site's frame
+    if (isRedirecting || isFramed()) return;
+    setIsRedirecting(true);
+    // no category chosen: general Razorpay donation form
+    window.location.assign(getDonationUrl(selectedDonation) || DEFAULT_DONATION_URL);
   };
 
   return (
@@ -88,18 +99,19 @@ const Donate = ({pageData}) => {
         
         <div className="donate-dropdown">
           <button onClick={toggleDropdown} className="donate-btn">
-            {selectedDonation || "Choose How to Help"}
+            {selectedLabel || "Choose How to Help"}
             <FaCaretDown className="dropdown-arrow" />
           </button>
           {isDropdownOpen && (
             <div className="dropdown-menu">
-              {Object.keys(donationOptions).map((option, index) => (
+              {DONATION_CATEGORIES.map((option) => (
                 <button 
-                  key={index} 
-                  className={`dropdown-item ${selectedDonation === option ? "selected" : ""}`}
-                  onClick={() => handleDonationSelect(option)}
+                  key={option.key} 
+                  type="button"
+                  className={`dropdown-item ${selectedDonation === option.key ? "selected" : ""}`}
+                  onClick={() => handleDonationSelect(option.key)}
                 >
-                  {option}
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -107,8 +119,8 @@ const Donate = ({pageData}) => {
         </div>
 
         <div className="donate-now-container">
-          <button className="donate-now-btn" onClick={handleDonateNow}>
-            Donate Now
+          <button className="donate-now-btn" onClick={handleDonateNow} disabled={isRedirecting}>
+            {isRedirecting ? "Redirecting..." : "Donate Now"}
           </button>
         </div>
 

@@ -135,6 +135,52 @@
   .submit-button:hover {
     background-color: #a95dbe;
   }
+
+  .submit-button:disabled,
+  .category-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .form-group select {
+    width: 100%;
+    padding: 10px;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background: #fff;
+  }
+
+  /* Join Us success / error message, shown under "Join as a ..." */
+  .joinus-alert {
+    margin: 0 0 15px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .joinus-alert--error {
+    color: #842029;
+    background-color: #f8d7da;
+    border: 1px solid #f5c2c7;
+  }
+
+  .joinus-alert--success {
+    color: #0f5132;
+    background-color: #d1e7dd;
+    border: 1px solid #badbcc;
+  }
+
+  /* honeypot field: off-screen, not display:none (some bots skip hidden fields) */
+  .joinus-hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
   
   /* Responsive Design */
   @media (max-width: 768px) {

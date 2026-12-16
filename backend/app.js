@@ -26,6 +26,7 @@ const partnershipRouter = require('./routes/partnership.route');
 const faqRouter = require('./routes/faq.route');
 const contactUserRouter = require('./routes/contactUser.route');
 const subscribeUserRouter = require('./routes/subscribeUser.route');
+const joinUsUserRouter = require('./routes/joinUsUser.route');
 
 const locationRouter = require('./routes/location.route');
 const bannerRouter = require('./routes/banner.route');
@@ -35,6 +36,11 @@ const slideFileRouter = require('./routes/slidefile.route');
 conn = require("./models");  
 Op = conn.Sequelize.Op;  
 const app = express();
+
+// Website form submits arrive through the Next.js server (same machine), which passes the visitor's
+// address in X-Forwarded-For. Trust that header only from loopback, so per-IP rate limits count
+// real visitors instead of the Next server.
+app.set('trust proxy', 'loopback');
 
 console.log(`Your port is ${process.env.PORT}`); 
 // app.use(logger('dev'));
@@ -125,6 +131,7 @@ app.use('/api/learningpage',  learningpageRouter);
 app.use('/api/enquiry',  enquiryRouter);
 app.use('/api/contactUser',  contactUserRouter);
 app.use('/api/subscribeUser',  subscribeUserRouter);
+app.use('/api/joinUsUser',  joinUsUserRouter);
 
 //////
 app.use('/api/user',  userRouter);

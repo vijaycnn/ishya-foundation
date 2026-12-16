@@ -47,6 +47,7 @@ import Partnershippage from "./pages/Partnershippage";
 import Participate from "./pages/Participate";
 import ContactUsers from "./pages/ContactUsers";
 import SubscribeUsers from "./pages/SubscribeUsers";
+import JoinUsUsers from "./pages/JoinUsUsers";
 import Faqs from "./pages/master/Faq";
 import AddFaq from "./pages/master/AddFaq";
 import EditFaq from "./pages/master/EditFaq";
@@ -453,6 +454,17 @@ function App() {
               <ProtectedRoute isAuthenticated={isAuthenticated}>
                 <Layout setIsAuthenticated={setIsAuthenticated}>
                   <SubscribeUsers />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={`${adminAlias}/joinUsUsers`}
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated}>
+                <Layout setIsAuthenticated={setIsAuthenticated}>
+                  <JoinUsUsers />
                 </Layout>
               </ProtectedRoute>
             }

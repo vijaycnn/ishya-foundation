@@ -17,6 +17,20 @@ const nextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // Click-jacking protection: no other site may show these pages in a frame.
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
   // output: "standalone",
   // allowedDevOrigins: ['192.168.29.101'],
 };

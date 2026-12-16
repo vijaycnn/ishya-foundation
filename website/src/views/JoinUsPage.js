@@ -1,192 +1,255 @@
 "use client";
 
-import React, { useState } from "react";  
-import axios from "axios"; 
-// import Navbar from "../Components/Navbar";
-// import Footer from "../Components/Footer";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { isFramed } from "@/lib/subscribe";
+import {
+  USER_TYPES,
+  FORM_FIELDS,
+  JOIN_US_MESSAGES,
+  SUCCESS_MESSAGE_TIMEOUT,
+  emptyForm,
+  validateJoinUsForm,
+  submitJoinUs,
+} from "@/lib/joinUs";
+import { getDonationUrl } from "@/constants/donationCategories";
 import "../Styles/JoinUsPage.css";
 
-const categories = ["Volunteer", "Teacher", "Donor", "Partner"];
-
-const formFields = {
-  Volunteer: { fields: [ { name: "full_name", label: "Full Name", type: "text" }, { name: "email", label: "Email", type: "email" }, { name: "phone_number", label: "Phone Number", type: "tel" }, { name: "volunteer_reason", label: "Why do you want to volunteer?", type: "textarea" } ], submitText: "Become a Volunteer" },
-  Teacher: { fields: [ { name: "full_name", label: "Full Name", type: "text" }, { name: "email", label: "Email", type: "email" }, { name: "phone_number", label: "Phone Number", type: "tel" }, { name: "teaching_experience", label: "Teaching Experience (in years)", type: "number" }, { name: "subjects", label: "Subjects you can teach", type: "text" } ], submitText: "Apply as a Teacher" },
-  Donor: { fields: [ { name: "full_name", label: "Full Name", type: "text" }, { name: "email", label: "Email", type: "email" }, { name: "donation_purpose", label: "Purpose of Donation", type: "select", options: ["Donate for School", "Donate for Higher Education", "Donate for Women", "Donate for Healthcare"] } ], submitText: "Donate Now" },
-  Partner: { fields: [ { name: "organization_name", label: "Organization Name", type: "text" }, { name: "contact_person", label: "Contact Person", type: "text" }, { name: "email", label: "Email", type: "email" }, { name: "partnership_details", label: "How can you partner with us?", type: "textarea" } ], submitText: "Join as a Partner" }
-};
-
-const donationLinks = {
-  "Donate for School": "https://rzp.io/rzp/donateforschool",
-  "Donate for Higher Education": "https://rzp.io/rzp/donateforhigheredu",
-  "Donate for Women": "https://rzp.io/rzp/donateforwomen",
-  "Donate for Healthcare": "https://rzp.io/rzp/donateforhealthcare"
-};
+const subscribeNoop = () => () => {};
 
 const JoinUsPage = () => {
-  const [selectedCategory, setSelectedCategory] = useState("Volunteer");
-  const [formData, setFormData] = useState({
-    category: "Volunteer",
-    full_name: "",
-    email: "",
-    phone_number: "",
-    volunteer_reason: "",
-    teaching_experience: "",
-    subjects: "",
-    donation_purpose: "",
-    organization_name: "",
-    contact_person: "",
-    partnership_details: "",
-  });
+  const [userType, setUserType] = useState(USER_TYPES[0].key);
+  const [formData, setFormData] = useState(() => emptyForm(USER_TYPES[0].key));
+  const [honeypot, setHoneypot] = useState("");
 
-  const [submissionMessage, setSubmissionMessage] = useState("");
-  const [buttonClicked, setButtonClicked] = useState(false);
-  const [emailError, setEmailError] = useState("");
+  // Error stays until the page is refreshed / left, the user type is switched, or the next submit replaces it.
+  // Success clears itself after SUCCESS_MESSAGE_TIMEOUT.
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  // instant lock: state updates only apply after re-render, so rapid clicks could slip through
+  const submitLockRef = useRef(false);
+  const successTimerRef = useRef(null);
+
+  // Submit stays disabled until hydrated, so the browser can never fall back to a
+  // native form submit (page reload with the data in the URL).
+  const isReady = useSyncExternalStore(subscribeNoop, () => true, () => false);
+
+  useEffect(() => {
+    // Back button from the payment page can restore this page from the browser cache
+    // with the form still locked in "Redirecting..." state: unlock it.
+    const onPageShow = (event) => {
+      if (event.persisted) {
+        submitLockRef.current = false;
+        setIsSubmitting(false);
+        setIsRedirecting(false);
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      clearTimeout(successTimerRef.current);
+    };
+  }, []);
+
+  const typeLabel = USER_TYPES.find((type) => type.key === userType)?.label;
+  const busy = isSubmitting || isRedirecting;
+
+  // switching type starts fresh: empty form, no message from the previous type
+  const handleTypeChange = (key) => {
+    if (busy || key === userType) return;
+    clearTimeout(successTimerRef.current);
+    setSuccessMessage("");
+    setErrorMessage("");
+    setUserType(key);
+    setFormData(emptyForm(key));
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    
-    if ((name === "full_name" || name === "contact_person") && /\d/.test(value)) {
-      return;
-    }
+    const field = FORM_FIELDS[userType].fields.find((item) => item.name === name);
+    if (!field) return;
+    // block digits in names and anything but digits in phone, as the user types
+    if (field.kind === "name" && /\d/.test(value)) return;
+    if (field.kind === "phone" && /\D/.test(value)) return;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
-    setFormData({ ...formData, [name]: value });
-    if (name === "email") setEmailError("");
+  const showSuccess = (message) => {
+    clearTimeout(successTimerRef.current);
+    setSuccessMessage(message);
+    successTimerRef.current = setTimeout(() => setSuccessMessage(""), SUCCESS_MESSAGE_TIMEOUT);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-  
-    try {
-      const response = await axios.post("http://localhost:3001/join", formData);
-      
-      // Only set buttonClicked to true after successful submission
-      setButtonClicked(true);
-      // setSubmissionMessage(`Congratulations! You have joined as a ${selectedCategory}`);
-  
-      setTimeout(() => {
-        setSubmissionMessage("");
-        setButtonClicked(false);
-      }, 5000);
-  
-      setFormData({
-        category: selectedCategory,
-        full_name: "",
-        email: "",
-        phone_number: "",
-        volunteer_reason: "",
-        teaching_experience: "",
-        subjects: "",
-        donation_purpose: "",
-        organization_name: "",
-        contact_person: "",
-        partnership_details: "",
-      });
-  
-    } catch (error) {
-      if (error.response && error.response.status === 400) {
-        setEmailError("Email already registered, use another email.");
-      } else {
-        alert("Error submitting the form. Please try again.");
-      }
+    if (submitLockRef.current) return;
+
+    // a new attempt replaces any previous message
+    clearTimeout(successTimerRef.current);
+    setSuccessMessage("");
+    setErrorMessage("");
+
+    // click-jacking guard: never submit (or redirect to payment) from inside another site's frame
+    if (isFramed()) {
+      setErrorMessage(JOIN_US_MESSAGES.framed);
+      return;
     }
-  };
-  
-  const handleDonateNow = async () => {
-    try {
-      await axios.post("http://localhost:3001/join", formData);
-      
-      const donationLink = donationLinks[formData.donation_purpose];
-      if (donationLink) {
-        window.location.href = donationLink;
-      } else {
-        alert("Please select a valid donation purpose.");
-      }
-    } catch (error) {
-      console.error("Error submitting form:", error);
-      alert("Error submitting the form. Please try again.");
+
+    const validationError = validateJoinUsForm(userType, formData);
+    if (validationError) {
+      setErrorMessage(validationError);
+      return;
     }
+
+    // donor: payment link comes only from the fixed category list, never from the API reply
+    const donationUrl = userType === "donor" ? getDonationUrl(formData.donation_purpose) : null;
+    if (userType === "donor" && !donationUrl) {
+      setErrorMessage(JOIN_US_MESSAGES.invalidDonation);
+      return;
+    }
+
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    const submittedType = userType;
+    const result = await submitJoinUs(submittedType, formData, honeypot);
+
+    if (!result.ok) {
+      setErrorMessage(result.message);
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+      return;
+    }
+
+    if (submittedType === "donor") {
+      // stay locked while the browser leaves for the payment gateway
+      setSuccessMessage(result.message);
+      setIsRedirecting(true);
+      setIsSubmitting(false);
+      window.location.assign(donationUrl);
+      return;
+    }
+
+    showSuccess(result.message);
+    setFormData(emptyForm(submittedType));
+    submitLockRef.current = false;
+    setIsSubmitting(false);
   };
+
+  const submitLabel = isRedirecting
+    ? "Redirecting to payment..."
+    : isSubmitting
+      ? "Submitting..."
+      : FORM_FIELDS[userType].submitText;
 
   return (
-    <>
-      <div className="joinus-container">
-        <div className="background-overlay"></div>
-        <div className="joinus-content">
-          <span className="joinus-title">Join Us & Make a Difference</span>
+    <div className="joinus-container">
+      <div className="background-overlay"></div>
+      <div className="joinus-content">
+        <span className="joinus-title">Join Us &amp; Make a Difference</span>
 
-          <div className="category-tabs-join">
-            {categories.map((category) => (
-              <button
-                key={category}
-                className={`category-button ${selectedCategory === category ? "active" : ""}`}
-                onClick={() => {
-                  setSelectedCategory(category);
-                  setFormData({ category: category });
-                }}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
+        <div className="category-tabs-join" role="tablist">
+          {USER_TYPES.map((type) => (
+            <button
+              key={type.key}
+              type="button"
+              role="tab"
+              aria-selected={userType === type.key}
+              className={`category-button ${userType === type.key ? "active" : ""}`}
+              disabled={busy}
+              onClick={() => handleTypeChange(type.key)}
+            >
+              {type.label}
+            </button>
+          ))}
+        </div>
 
-          <div className="joinus-form">
-            <h2 className="form-title">Join as a {selectedCategory}</h2>
-            <form onSubmit={handleSubmit}>
-              {formFields[selectedCategory].fields.map((field, index) => (
-                <div key={index} className="form-group">
-                  <label>{field.label}</label>
+        <div className="joinus-form">
+          <h2 className="form-title">Join as a {typeLabel}</h2>
+
+          {errorMessage && (
+            <p className="joinus-alert joinus-alert--error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {successMessage && (
+            <p className="joinus-alert joinus-alert--success" role="status">
+              {successMessage}
+            </p>
+          )}
+
+          <form method="post" onSubmit={handleSubmit} noValidate>
+            {FORM_FIELDS[userType].fields.map((field) => {
+              const id = `joinus_${field.name}`;
+              return (
+                <div key={`${userType}-${field.name}`} className="form-group">
+                  <label htmlFor={id}>{field.label}</label>
                   {field.type === "textarea" ? (
-                    <textarea 
-                      name={field.name} 
-                      rows="4" 
-                      required 
-                      value={formData[field.name] || ""}
+                    <textarea
+                      id={id}
+                      name={field.name}
+                      rows="4"
+                      required
+                      maxLength={field.maxLength}
+                      value={formData[field.name] ?? ""}
                       onChange={handleChange}
                     ></textarea>
                   ) : field.type === "select" ? (
-                    <select 
-                      name={field.name} 
-                      required 
-                      value={formData[field.name] || ""}
+                    <select
+                      id={id}
+                      name={field.name}
+                      required
+                      value={formData[field.name] ?? ""}
                       onChange={handleChange}
                     >
                       <option value="">Select an option</option>
-                      {field.options.map((option, idx) => (
-                        <option key={idx} value={option}>{option}</option>
+                      {field.options.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
                       ))}
                     </select>
                   ) : (
-                    <input 
-                      type={field.type} 
-                      name={field.name} 
-                      required 
-                      value={formData[field.name] || ""}
-                      onChange={handleChange} 
+                    <input
+                      id={id}
+                      type={field.type}
+                      name={field.name}
+                      required
+                      maxLength={field.maxLength}
+                      min={field.min}
+                      max={field.max}
+                      inputMode={field.kind === "phone" ? "numeric" : undefined}
+                      autoComplete={field.type === "email" ? "email" : undefined}
+                      value={formData[field.name] ?? ""}
+                      onChange={handleChange}
                     />
                   )}
-                  {field.name === "email" && emailError && <p className="error-message">{emailError}</p>}
                 </div>
-              ))}
+              );
+            })}
 
-              {selectedCategory === "Donor" ? (
-                <button type="button" className="submit-button" onClick={handleDonateNow}>
-                  Donate Now
-                </button>
-              ) : (
-                <button 
-                  type="submit" 
-                  className={`submit-button ${buttonClicked ? "dark-green" : ""}`}
-                >
-                  {buttonClicked ? `You have succesfully applied as a ${selectedCategory}` : formFields[selectedCategory].submitText}
-                </button>
-              )}
-            </form>
+            {/* honeypot: hidden from people, bots tend to fill it */}
+            <div className="joinus-hp" aria-hidden="true">
+              <label htmlFor="joinus_website">Website</label>
+              <input
+                id="joinus_website"
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </div>
 
-            {submissionMessage && <div className="success-message">{submissionMessage}</div>}
-          </div>
+            <button type="submit" className="submit-button" disabled={!isReady || busy}>
+              {submitLabel}
+            </button>
+          </form>
         </div>
       </div>
-    </>
+    </div>
   );
 };
 

@@ -1,5 +1,5 @@
 // Shared newsletter subscribe logic (used by SubscribePopup and Footer).
-// Backend: POST {NEXT_PUBLIC_API_URL}/subscribeUser/create  -> { status, message }
+// Backend: POST /backend-api/subscribeUser/create (same-origin, passed on to the API by src/app/backend-api/[resource]/create/route.js) -> { status, message }
 
 export const EMAIL_MAX_LENGTH = 150;            // keep in sync with backend validation
 export const SUCCESS_MESSAGE_TIMEOUT = 30 * 1000;
@@ -46,7 +46,7 @@ export async function subscribeEmail(email, website = '') {
   const abortTimer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
   try {
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/subscribeUser/create`, {
+    const response = await fetch("/backend-api/subscribeUser/create", {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: (email || '').trim(), website }),
