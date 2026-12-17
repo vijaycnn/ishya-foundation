@@ -84,7 +84,8 @@ let BannerGalleryDataProvider = {
     let limit = req.query.perPage;
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
-      let filter = { isdeleted: 0 };
+      // Legacy "Banner" menu only: page banners (pageId set) are managed from the page CMS
+      let filter = { isdeleted: 0, pageId: null };
       let columns = ["id", "type", "title", "fileUrl", "description", "status", "createdAt"];
       let orderBy = [['id', 'DESC']];
       if(!all){
@@ -108,6 +109,79 @@ let BannerGalleryDataProvider = {
         });
     });
   },
-  
+
+
+  ///////////////////// Page banners (home page carousel) /////////////////////
+  // Rows with "pageId" set belong to that page; legacy rows have pageId = null.
+
+  getPageIdByName: async (pageName) => {
+    const page = await conn.PageMasters.findOne({
+      attributes: ['id'],
+      where: { name: pageName, status: 1 },
+      raw: true,
+    });
+    return page ? page.id : null;
+  },
+
+  getPageBannerList: async (pageId, activeOnly = false) => {
+    const where = { pageId, isdeleted: 0 };
+    if (activeOnly) where.status = 1;
+    return conn.BannerGalleries.findAll({
+      attributes: ['id', 'pageId', 'type', 'fileUrl', 'title', 'description', 'status', 'sortOrder', 'createdAt'],
+      where,
+      order: [['sortOrder', 'ASC'], ['id', 'ASC']],
+      raw: true,
+    });
+  },
+
+  countPageBanners: async (pageId) => {
+    return conn.BannerGalleries.count({ where: { pageId, isdeleted: 0 } });
+  },
+
+  getPageBannerById: async (pageId, bannerId) => {
+    return conn.BannerGalleries.findOne({
+      where: { id: bannerId, pageId, isdeleted: 0 },
+      raw: true,
+    });
+  },
+
+  createPageBanner: async (body) => {
+    const maxSort = await conn.BannerGalleries.max('sortOrder', {
+      where: { pageId: body.pageId, isdeleted: 0 },
+    });
+    return conn.BannerGalleries.create({
+      ...body,
+      sortOrder: (Number.isFinite(maxSort) ? maxSort : 0) + 1,
+      status: 1,
+      isdeleted: 0,
+      createdAt: new Date(),
+    });
+  },
+
+  updatePageBanner: async (pageId, bannerId, body) => {
+    return conn.BannerGalleries.update(body, {
+      where: { id: bannerId, pageId, isdeleted: 0 },
+    });
+  },
+
+  //Soft delete
+  deletePageBanner: async (pageId, bannerId, userId) => {
+    return conn.BannerGalleries.update(
+      { isdeleted: 1, status: 0, updatedBy: userId, updatedAt: new Date() },
+      { where: { id: bannerId, pageId } }
+    );
+  },
+
+  //ids: banner ids in the new display order
+  sortPageBanners: async (pageId, ids, userId) => {
+    return conn.sequelize.transaction(async (transaction) => {
+      for (let i = 0; i < ids.length; i++) {
+        await conn.BannerGalleries.update(
+          { sortOrder: i + 1, updatedBy: userId, updatedAt: new Date() },
+          { where: { id: ids[i], pageId, isdeleted: 0 }, transaction }
+        );
+      }
+    });
+  },
 };
 module.exports = BannerGalleryDataProvider;

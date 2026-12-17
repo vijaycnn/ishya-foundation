@@ -28,4 +28,25 @@ router.post("/changeStatus", [auth.login], function (request, response, next) {
     bannerGalleryController.changeBannerGalleryStatus(request, response, next)
 });
 
+///////////////////////////// PAGE BANNERS (home page carousel) /////////////////////
+// :pageName is checked against an allow-list in the controller (currently only "home")
+router.get('/page/:pageName/list', [auth.login], function (request, response, next) {
+    bannerGalleryController.getPageBanners(request, response, next);
+});
+router.post('/page/:pageName/create', [auth.login], function (request, response, next) {
+    bannerGalleryController.createPageBanner(request, response, next);
+});
+router.post('/page/:pageName/update', [auth.login], function (request, response, next) {
+    bannerGalleryController.updatePageBanner(request, response, next);
+});
+router.post('/page/:pageName/changeStatus', [auth.login], function (request, response, next) {
+    bannerGalleryController.changePageBannerStatus(request, response, next);
+});
+router.post('/page/:pageName/delete', [auth.login], function (request, response, next) {
+    bannerGalleryController.deletePageBanner(request, response, next);
+});
+router.post('/page/:pageName/sort', [auth.login], function (request, response, next) {
+    bannerGalleryController.sortPageBanners(request, response, next);
+});
+
 module.exports = router;
