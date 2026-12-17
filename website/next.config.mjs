@@ -8,10 +8,10 @@ const nextConfig = {
   images: {
     disableStaticImages: true,
     remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "e-mobility.s3.ap-south-1.amazonaws.com",
-      },
+      // Local / dev bucket
+      { protocol: "https", hostname: "e-mobility.s3.ap-south-1.amazonaws.com" },
+      // UAT / staging bucket
+      { protocol: "https", hostname: "aws-havells-ishya-staging.s3.ap-south-1.amazonaws.com" },
     ],
   },
   turbopack: {
