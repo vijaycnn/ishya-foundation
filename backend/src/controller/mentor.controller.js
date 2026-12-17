@@ -1,6 +1,7 @@
 var momentz = require('moment-timezone');
 const responder = require('../utils/responder');
 const mentorService = require('../services/mentor.service');
+const { getPagination } = require('../utils/pagination');
 const moment = require('moment');
 
 const { S3Client,  GetObjectCommand } = require("@aws-sdk/client-s3");
@@ -43,7 +44,7 @@ let MentorController = {
     //use this for backend list
     getMentorList: async (request, response, next) => {
         try {
-            let data = await mentorService.getMentorList(true);
+            let data = await mentorService.getMentorList(true, getPagination(request.query));
             const rows = data.rows.map((r) => r.get({ plain: true }));
             const mentors = await Promise.all(
                 rows.map(async (row) => {

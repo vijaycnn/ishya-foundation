@@ -21,7 +21,7 @@ let SlideContextDataProvider = {
         });
     });
   },
-  getSlideContextList: async (all = false) => {
+  getSlideContextList: async (all = false, pagination = {}) => {
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
       let filter = { isdeleted: 0 };
@@ -31,6 +31,7 @@ let SlideContextDataProvider = {
         filter = {...filter, status:1 }
       }
       await conn.SlideContexts.findAndCountAll({
+        ...pagination, // admin list: one page ({} = all)
         attributes:columns,
         where: filter,
         order: [['id', 'DESC']],

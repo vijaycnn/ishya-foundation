@@ -22,7 +22,7 @@ let MentorDataProvider = {
         });
     });
   },
-  getMentorList: async (all = false) => {
+  getMentorList: async (all = false, pagination = {}) => {
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
       let filter = { isdeleted: 0 };
@@ -32,6 +32,7 @@ let MentorDataProvider = {
         filter = {...filter, status:1}
       }
       await conn.Mentors.findAndCountAll({
+        ...pagination, // admin list: one page ({} = all)
         attributes:columns,
         where: filter,
         order: [['orderNumber', 'ASC'], ['id', 'ASC']],

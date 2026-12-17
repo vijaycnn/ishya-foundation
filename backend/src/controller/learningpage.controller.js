@@ -1,6 +1,7 @@
 var momentz = require('moment-timezone');
 const responder = require('../utils/responder');
 const learningpageService = require('../services/learningpage.service');
+const { getPagination } = require('../utils/pagination');
 const moment = require('moment');
 
 const { S3Client,  GetObjectCommand } = require("@aws-sdk/client-s3");
@@ -180,7 +181,7 @@ let LearningpageController = {
         try {
             let type = request.params.type;
             console.log('>>>>>', type, request.query);
-            let data = await learningpageService.getList(type, true);
+            let data = await learningpageService.getList(type, true, getPagination(request.query));
             const rows = data.rows.map((r) => r.get({ plain: true }));
             const mentors = await Promise.all(
                 rows.map(async (row) => {

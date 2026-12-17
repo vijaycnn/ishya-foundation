@@ -2,7 +2,7 @@ const { QueryTypes } = require('sequelize');
 
 let SlideFileDataProvider = {
 
-  getSlideFileList: async (slideNumber, all = false) => {
+  getSlideFileList: async (slideNumber, all = false, pagination = {}) => {
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
       let filter = { isdeleted: 0 };
@@ -15,6 +15,7 @@ let SlideFileDataProvider = {
         filter = {...filter, status:1 }
       }
       await conn.SlideFiles.findAndCountAll({
+        ...pagination, // admin list: one page ({} = all)
         attributes:columns,
         where: filter,
         order: [['id', 'DESC']],

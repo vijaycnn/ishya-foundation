@@ -16,6 +16,9 @@ import { decode as base64_decode, encode as base64_encode } from "base-64";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 
+// keep in sync with backend/src/validation/blog.validate.js
+const BLOG_STATUS = { INACTIVE: 0, ACTIVE: 1, UNDER_REVIEW: 2 };
+
 function EditBlog() {
   const params = useParams();
   const decode = base64_decode(params.id);
@@ -60,16 +63,20 @@ function EditBlog() {
     remarks: "",
     publishAt: "",
     publishBy: "",
+    status: "",
   });
+  // blog sent from the website "Submit Blog" form
+  const isUserBlog = previousData?.categoryType === "user";
   useEffect(() => {
     if (previousData) {
       setData({
         title: previousData.title,
         slug: previousData.slug,
-        fileUrl: previousData.fileUrl,
-        remarks: previousData.remarks,
+        fileUrl: previousData.fileUrl || "",
+        remarks: previousData.remarks || "",
         publishAt : formatDateTimeLocal(previousData.publishAt),
-        publishBy: previousData.publishBy,
+        publishBy: previousData.publishBy || "",
+        status: previousData.status ?? BLOG_STATUS.ACTIVE,
       });
     }
   }, [previousData]);
@@ -135,11 +142,12 @@ function EditBlog() {
         .replace(/-+/g, "-");          // Multiple - → single -
     };
   const handleChange = (e) => {
-    const { name, type, value } = e.target;
+    const { name, value } = e.target;
     setData((prev) => ({
       ...prev,
-      [name]: type === "checkbox" ? checked : value,
-      ...(name === "title" && {
+      [name]: value,
+      // a visitor blog keeps its slug (it already has a unique suffix)
+      ...(name === "title" && !isUserBlog && generateSlug(value) && {
         slug: generateSlug(value),
         }),
     }));
@@ -149,7 +157,13 @@ function EditBlog() {
     setError("");
     let hasError = false;
 
-    if (!values.slug || values.slug == "" || !values.title || values.title == "" || !values.remarks || values?.remarks.trim() == "" || values.publishBy == "" || !values.publishBy || !values.publishAt || values.publishAt?.trim() == "" || (uploadMediaFile == null && previousData.fileUrl == "")) {
+    // visitor blogs: image is optional; publish date is needed once the blog is made Active
+    const imageRequired = !isUserBlog;
+    const publishDateRequired = !isUserBlog || Number(values.status) === BLOG_STATUS.ACTIVE;
+
+    if (!values.slug || values.slug == "" || !values.title || values.title == "" || !values.remarks || values?.remarks.trim() == "" || values.publishBy == "" || !values.publishBy
+      || (publishDateRequired && (!values.publishAt || values.publishAt?.trim() == ""))
+      || (imageRequired && uploadMediaFile == null && !previousData.fileUrl)) {
       setError("Mandatory fields are missing");
       hasError = true;
     }
@@ -253,6 +267,7 @@ function EditBlog() {
       fileUrl: fileUrl,
       publishAt: data.publishAt,
       publishBy: data.publishBy,
+      status: data.status,
     };
     // console.log("data >>", data);
     await axiosInstance
@@ -267,6 +282,7 @@ function EditBlog() {
             remarks: "",
             publishAt: "",
             publishBy: "",
+            status: "",
           });
           setSuccessMsg(response?.data?.message);
           setLoading(false);
@@ -325,6 +341,15 @@ function EditBlog() {
       <div className="table-view bg-white rounded-4 p-4">
         {error && <Alert variant="danger">⚠️{error}</Alert>}
         {successMsg && <Alert variant="success">{successMsg}</Alert>}
+        {isUserBlog && (
+          <Alert variant="info">
+            <Badge bg="info" text="dark" className="me-2">User blog</Badge>
+            Sent from the website by <strong>{previousData.publishBy}</strong>
+            {previousData.authorEmail && <> ({previousData.authorEmail})</>}.
+            {" "}Set the Status to <strong>Active</strong> to publish it on the website.
+            Image is optional: without one, the website shows a coloured placeholder.
+          </Alert>
+        )}
 
         <Form
           onSubmit={handleSubmit}
@@ -335,7 +360,7 @@ function EditBlog() {
           <Row>
             <Col md={2} className="text-center">
               {/* image preview */}
-              {data.fileUrl != "" ? (
+              {data.fileUrl ? (
                 <>
                   <img src={data.fileUrl} alt="" />
                 </>
@@ -377,7 +402,7 @@ function EditBlog() {
                   <Form.Group className="mb-4">
                     <Form.Label className="fw-medium">
                       Image <small>(Max. FileSize 100 mb)</small>
-                      <span className="text-danger">*</span>
+                      {!isUserBlog && <span className="text-danger">*</span>}
                     </Form.Label>
                     {fileError && (
                       <p className="mt-2 text-sm text-red-600">
@@ -390,7 +415,8 @@ function EditBlog() {
                 <Col md={6}>
                     <Form.Group className="mb-4">
                     <Form.Label className="fw-medium">
-                        Publish Date & Time<span className="text-danger">*</span>
+                        Publish Date & Time
+                        {(!isUserBlog || Number(data.status) === BLOG_STATUS.ACTIVE) && <span className="text-danger">*</span>}
                     </Form.Label>
                     <Form.Control
                         type="datetime-local"
@@ -415,6 +441,20 @@ function EditBlog() {
                         onChange={handleChange}
                         maxLength={155}
                     />
+                    </Form.Group>
+                </Col>
+                <Col md={6}>
+                    <Form.Group className="mb-4">
+                    <Form.Label className="fw-medium">
+                        Status<span className="text-danger">*</span>
+                    </Form.Label>
+                    <Form.Select name="status" value={data.status} onChange={handleChange}>
+                        {(isUserBlog || Number(data.status) === BLOG_STATUS.UNDER_REVIEW) && (
+                          <option value={BLOG_STATUS.UNDER_REVIEW}>Under Review</option>
+                        )}
+                        <option value={BLOG_STATUS.ACTIVE}>Active (shown on website)</option>
+                        <option value={BLOG_STATUS.INACTIVE}>In-active</option>
+                    </Form.Select>
                     </Form.Group>
                 </Col>
                 <Col md={12}>

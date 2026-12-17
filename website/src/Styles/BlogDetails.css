@@ -118,4 +118,17 @@
       font-size: 16px;
     }
   }
-  
+
+/* Blog without an image (e.g. sent from the website form): plain site-colour banner */
+.blog-detail-hero--no-image {
+    background: linear-gradient(135deg, #6D3780 0%, #A6C769 100%);
+}
+
+.blog-detail-hero--no-image .blog-hero-overlay {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.blog-detail-card p {
+    margin-bottom: 1em;
+    overflow-wrap: anywhere;
+}

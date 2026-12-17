@@ -1,6 +1,7 @@
 var momentz = require('moment-timezone');
 const responder = require('../utils/responder');
 const slideFileService = require('../services/slideFile.service');
+const { getPagination } = require('../utils/pagination');
 const moment = require('moment');
 const { S3Client,  GetObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
@@ -55,7 +56,7 @@ let SlideFileController = {
     getSlideFileList: async (request, response, next) => {
         try {
             let slideNumber = request.params.slideNumber;
-            let data = await slideFileService.getSlideFileList(slideNumber, true);
+            let data = await slideFileService.getSlideFileList(slideNumber, true, getPagination(request.query));
             const rows = data.rows.map((r) => r.get({ plain: true }));
 
             const slides = await Promise.all(

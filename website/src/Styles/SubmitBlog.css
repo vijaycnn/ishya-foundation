@@ -40,4 +40,62 @@
   .submit-button:hover {
     background-color: #6D3780;
   }
-  
+
+/* Error / success messages (same look as the Contact Us form) */
+.submit-blog-alert {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.submit-blog-alert--error {
+  color: #842029;
+  background-color: #f8d7da;
+  border: 1px solid #f5c2c7;
+}
+
+.submit-blog-alert--success {
+  color: #0f5132;
+  background-color: #d1e7dd;
+  border: 1px solid #badbcc;
+}
+
+.submit-blog-form {
+  text-align: left;
+}
+
+.submit-blog-form textarea {
+  resize: vertical;
+}
+
+.required-mark {
+  color: #c0392b;
+}
+
+.submit-blog-char-count {
+  align-self: flex-end;
+  margin-top: 4px;
+  color: #777;
+  font-size: 12px;
+}
+
+/* Honeypot field: off-screen, never visible */
+.submit-blog-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.submit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.submit-button:disabled:hover {
+  background-color: #A6C769;
+}

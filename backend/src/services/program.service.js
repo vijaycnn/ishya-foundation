@@ -91,7 +91,7 @@ let DataProvider = {
     return data;
   },
   
-  getProgramList: async (all = false) => {
+  getProgramList: async (all = false, pagination = {}) => {
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
       let filter = {  };
@@ -101,6 +101,8 @@ let DataProvider = {
         filter = {...filter, status:1}
       }
       await conn.Programs.findAndCountAll({
+        ...pagination, // admin list: one page ({} = all)
+        distinct: true, // count programs, not joined rows
         attributes:columns,
         where: filter,
         include: [

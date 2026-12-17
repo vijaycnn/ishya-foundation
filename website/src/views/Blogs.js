@@ -2,7 +2,7 @@
 
 import media from "@/lib/media";
 import React from "react";
-import { FaCalendarAlt, FaClock, FaUser } from "react-icons/fa"; // Calendar & Clock icons
+import { FaCalendarAlt, FaClock, FaUser, FaPenNib } from "react-icons/fa"; // Calendar & Clock icons
 import PageHeader from '../Components/PageHeader';
 import { truncateHtml, formatDate } from "@/utils/dateFormat";
 import "../Styles/Blogs.css"; // Ensure styling is applied
@@ -118,13 +118,21 @@ const Blogs = ({pageData}) => {
         blogPosts.map((blog, index) => (
           <div key={blog.id} className={`blog-item ${index % 2 === 0 ? "left" : "right"}`}>
             <Link href={`/blog/${blog.slug}`} className="blog-image">
-              <img src={media(blog.image)} alt={blog.title} loading="lazy"/>
+              {blog.image ? (
+                <img src={media(blog.image)} alt={blog.title} loading="lazy"/>
+              ) : (
+                // blogs sent from the website form may have no image
+                <div className="blog-image-placeholder" role="img" aria-label={blog.title}>
+                  <FaPenNib className="blog-image-placeholder-icon" />
+                  <span className="blog-image-placeholder-title">{blog.title}</span>
+                </div>
+              )}
             </Link>
             <div className="blog-content">
               <Link href={`/blog/${blog.slug}`} className="blog-title">{blog.title}</Link>
               <div className="blog-meta">
-               <FaUser className="icon" /> <span>{blog.publishBy}</span> 
-                <FaCalendarAlt className="icon" /> <span>{formatDate(blog.publishAt)}</span>
+               {blog.publishBy && <><FaUser className="icon" /> <span>{blog.publishBy}</span></>}
+                {blog.publishAt && <><FaCalendarAlt className="icon" /> <span>{formatDate(blog.publishAt)}</span></>}
                 {/* <FaClock className="icon" /> <span>{blog.readTime}</span> */}
               </div>
               <Link href={`/blog/${blog.slug}`} className="blog-excerpt">{truncateHtml(blog.remarks, 380)}
