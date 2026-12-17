@@ -1,12 +1,20 @@
 "use client";
 
 import media from "@/lib/media";
-import { React, useState } from "react";
+import { React, useState, useEffect, useRef, useSyncExternalStore } from "react";
 import axios from "axios";
 import FAQComponent from "../Components/Faq";
 import PageHeader from "../Components/PageHeader";
 import "../Styles/ContactUs.css";
 import Quotes from "../Components/Quotes";
+
+const subscribeNoop = () => () => {};
+
+// keep in sync with backend validation (backend/src/validation/contactUser.validate.js)
+const MESSAGE_MIN_LENGTH = 2;
+const MESSAGE_MAX_LENGTH = 2000;
+const NAME_MAX_LENGTH = 100;
+const EMAIL_MAX_LENGTH = 150;
 
 const ContactUs = ( {data}) => {
 
@@ -22,6 +30,18 @@ const ContactUs = ( {data}) => {
 
   const [responseMessage, setResponseMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Submit stays disabled until the page is hydrated, so the browser can never
+  // fall back to a native form submit (which reloads the page and puts the data in the URL).
+  // false while server-rendering / before hydration, true once React is running in the browser
+  const isReady = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const successTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => clearTimeout(successTimerRef.current);
+  }, []);
+
+  const SUCCESS_MESSAGE_TIMEOUT = 60 * 1000; // success message auto-clears after 1 minute
 
   // Handle Input Change
   const handleChange = (e) => {
@@ -30,18 +50,28 @@ const ContactUs = ( {data}) => {
 
   // Validate name and phone number
   const validateForm = () => {
-    const nameRegex = /^[A-Za-z]+$/;
+    // letters with single spaces between words, e.g. "Mary Ann"
+    const nameRegex = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
     const phoneRegex = /^[0-9]{10}$/;
 
     if (
-      !nameRegex.test(formData.first_name) ||
-      !nameRegex.test(formData.last_name)
+      !nameRegex.test(formData.first_name.trim()) ||
+      !nameRegex.test(formData.last_name.trim())
     ) {
-      setErrorMessage("Name cannot contain numbers.");
+      setErrorMessage("Name can contain letters and spaces only.");
       return false;
     }
-    if (!phoneRegex.test(formData.phone_number)) {
+    if (!phoneRegex.test(formData.phone_number.trim())) {
       setErrorMessage("Phone number must be exactly 10 digits.");
+      return false;
+    }
+    const messageLength = formData.message.trim().length;
+    if (messageLength < MESSAGE_MIN_LENGTH) {
+      setErrorMessage("Message is too short.");
+      return false;
+    }
+    if (messageLength > MESSAGE_MAX_LENGTH) {
+      setErrorMessage(`Message must not exceed ${MESSAGE_MAX_LENGTH} characters.`);
       return false;
     }
     setErrorMessage(""); // Clear error if everything is fine
@@ -52,10 +82,24 @@ const ContactUs = ( {data}) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (isSubmitting) return;
+
+    // a new attempt replaces any previous message
+    clearTimeout(successTimerRef.current);
+    setResponseMessage("");
+
     if (!validateForm()) return;
 
+    setIsSubmitting(true);
     try {
-      const response = await axios.post("http://localhost:3001/contact", formData,);
+      const response = await axios.post(
+        "/backend-api/contactUser/create", // same-origin; see src/app/backend-api/[resource]/create/route.js
+        formData,
+      );
+      if (response?.data?.status !== "success") {
+        setErrorMessage(response?.data?.message || "Error submitting the form. Please try again.");
+        return;
+      }
       setResponseMessage(response.data.message);
       setFormData({
         first_name: "",
@@ -65,12 +109,16 @@ const ContactUs = ( {data}) => {
         message: "",
       });
 
-      // Hide message after 10 seconds
-      setTimeout(() => {
+      successTimerRef.current = setTimeout(() => {
         setResponseMessage("");
-      }, 5000);
+      }, SUCCESS_MESSAGE_TIMEOUT);
     } catch (error) {
-      setResponseMessage("Error submitting the form. Please try again.");
+      // Show the server's validation / rate-limit message when available
+      setErrorMessage(
+        error?.response?.data?.message || "Error submitting the form. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -261,13 +309,24 @@ const ContactUs = ( {data}) => {
         <div className="form-content">
           <h3 className="form-subheading">{data?.formTitle}</h3>
           <h2 className="form-heading">{data?.formHeading}</h2>
-          <form className="contact-form" onSubmit={handleSubmit}>
+          {errorMessage && (
+            <p className="contact-form-alert contact-form-alert--error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {responseMessage && (
+            <p className="contact-form-alert contact-form-alert--success" role="status">
+              {responseMessage}
+            </p>
+          )}
+          <form className="contact-form" method="post" onSubmit={handleSubmit}>
             <div className="form-row">
               <div className="input-group">
                 <label htmlFor="first_name">First Name</label>
                 <input
                   id="first_name"
                   name="first_name"
+                  maxLength={NAME_MAX_LENGTH}
                   type="text"
                   placeholder="First Name"
                   required
@@ -280,6 +339,7 @@ const ContactUs = ( {data}) => {
                 <input
                   id="last_name"
                   name="last_name"
+                  maxLength={NAME_MAX_LENGTH}
                   type="text"
                   placeholder="Last Name"
                   required
@@ -295,6 +355,7 @@ const ContactUs = ( {data}) => {
                 <input
                   id="email"
                   name="email"
+                  maxLength={EMAIL_MAX_LENGTH}
                   type="email"
                   placeholder="Your Email"
                   required
@@ -323,20 +384,20 @@ const ContactUs = ( {data}) => {
                 name="message"
                 placeholder="Type your message here..."
                 required
+                maxLength={MESSAGE_MAX_LENGTH}
                 value={formData.message}
                 onChange={handleChange}
               ></textarea>
+              <small className="message-char-count">
+                {formData.message.length}/{MESSAGE_MAX_LENGTH}
+              </small>
             </div>
 
-            <button type="submit" className="send-button">
-              Send Message
+            <button type="submit" className="send-button" disabled={!isReady || isSubmitting}>
+              {isSubmitting ? "Sending..." : "Send Message"}
             </button>
           </form>
 
-          {errorMessage && <p className="error-message">{errorMessage}</p>}
-          {responseMessage && (
-            <p className="response-message">{responseMessage}</p>
-          )}
         </div>
           {
             (data?.formFileViewUrl) &&

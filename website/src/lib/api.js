@@ -9,14 +9,10 @@ const callAPI = async (endURL)=> {
     }
   const url = API_BASE_URL+endURL;
   console.log('API Endpoint >>>>', url);
-  const response = await fetch(url
-    // ,{
-    // // cache: "no-store",  
-    // next: {
-    //     revalidate: 300, // 5 minutes
-    //   },
-    // }
-  );
+  // S3 image links returned by the API are presigned and expire after
+  // 15 minutes. Fetch fresh data on every request so pages never carry
+  // expired links (a cached or build-time copy would show broken images).
+  const response = await fetch(url, { cache: "no-store" });
 
   if (!response.ok) {
     throw new Error("Failed to fetch API data");

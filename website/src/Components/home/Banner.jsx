@@ -19,6 +19,7 @@ export default function Banner({ data }) {
               width={1300}
               height={900}
               priority
+              unoptimized
             />
           )}
         </div>

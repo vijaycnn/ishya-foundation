@@ -45,6 +45,9 @@ import Partnershippage from "./pages/Partnershippage";
 
 ////////////////
 import Participate from "./pages/Participate";
+import ContactUsers from "./pages/ContactUsers";
+import SubscribeUsers from "./pages/SubscribeUsers";
+import JoinUsUsers from "./pages/JoinUsUsers";
 import Faqs from "./pages/master/Faq";
 import AddFaq from "./pages/master/AddFaq";
 import EditFaq from "./pages/master/EditFaq";
@@ -433,6 +436,39 @@ function App() {
             }
           />
 
+
+          <Route
+            path={`${adminAlias}/contactUsers`}
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated}>
+                <Layout setIsAuthenticated={setIsAuthenticated}>
+                  <ContactUsers />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={`${adminAlias}/subscribeUsers`}
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated}>
+                <Layout setIsAuthenticated={setIsAuthenticated}>
+                  <SubscribeUsers />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path={`${adminAlias}/joinUsUsers`}
+            element={
+              <ProtectedRoute isAuthenticated={isAuthenticated}>
+                <Layout setIsAuthenticated={setIsAuthenticated}>
+                  <JoinUsUsers />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
 
           /////////////Not in use /////////////////
           <Route
