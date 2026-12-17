@@ -10,7 +10,8 @@ let DataProvider = {
       if(!all){
         columns = ["id", "name"];
         filter = {...filter, status:1}
-        orderBy = [['name', 'ASC']]
+        // Website menu / tabs order: by order no., then by name
+        orderBy = [['orderNo', 'ASC NULLS LAST'], ['name', 'ASC']]
       }
       await conn.ProgramTypes.findAll({
         attributes:columns,
