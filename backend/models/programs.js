@@ -70,8 +70,9 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.TEXT
     },
     showRecord: {
-      allowNull: true,
-      type: DataTypes.INTEGER
+      allowNull: false,
+      type: DataTypes.INTEGER,
+      defaultValue: 0
     },
     status:{
       type:DataTypes.INTEGER,

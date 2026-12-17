@@ -304,6 +304,9 @@ let ProgramController = {
                 joinDescription:
                     body.joinDescription || '',
 
+                // Not shown on the home page until enabled from the Program list
+                showRecord: 0,
+
                 createdBy: userId
             };
 
