@@ -94,19 +94,19 @@ const Footer = ({ contactData, footer }) => {
           <h4>Quick Links</h4>
           <ul className="footer-links">
             <li>
-              <a href="/">Home</a>
+              <Link href="/">Home</Link>
             </li>
             <li>
-              <a href="/about-us">About Us</a>
+              <Link href="/about-us">About Us</Link>
             </li>
             <li>
-              <a href="/blogs">Blog</a>
+              <Link href="/blogs">Blog</Link>
             </li>
             <li>
-              <a href="/gallery">Photo Gallery</a>
+              <Link href="/gallery">Photo Gallery</Link>
             </li>
             <li>
-              <a href="/privacy-policy">Privacy Policy</a>
+              <Link href="/privacy-policy">Privacy Policy</Link>
             </li>
           </ul>
         </div>
@@ -116,12 +116,12 @@ const Footer = ({ contactData, footer }) => {
           <h4>Get in Touch</h4>
           <ul className="footer-links">
             <li>
-              <a href="contactus">Contact Us</a>
+              <Link href="/contactus">Contact Us</Link>
             </li>
             <li>
-              <a href="donate" className="donate-now">
+              <Link href="/donate" className="donate-now">
                 Donate Now
-              </a>
+              </Link>
             </li>
           </ul>
         </div>

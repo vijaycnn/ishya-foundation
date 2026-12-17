@@ -8,6 +8,7 @@ import DonateImage from '../Images/Donate.png';
 import DonateQuote from '../Images/DonateQuote.png';
 import PageHeader from '../Components/PageHeader';
 import { useRouter } from "next/navigation";
+import { openSiteLink } from "@/lib/siteLink";
 import { isFramed } from "@/lib/subscribe";
 import {
   DONATION_CATEGORIES,
@@ -140,7 +141,7 @@ const Donate = ({pageData}) => {
           (pageData?.btnText && pageData?.btnLink) &&
           <>
         <div className="donation-receipt-container">
-          <button className="receipt-btn" onClick={() => router.push(pageData?.btnLink)}>
+          <button className="receipt-btn" onClick={() => openSiteLink(pageData?.btnLink, router)}>
             {pageData?.btnText}
           </button>
         </div>
