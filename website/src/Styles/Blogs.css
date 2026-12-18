@@ -181,3 +181,41 @@
         height: auto;
     }
 }
+
+/* Blog without an image: same size as a blog photo, in the site colours */
+.blog-image-placeholder {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #6D3780 0%, #A6C769 100%);
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+    text-align: center;
+    transition: transform 0.3s ease-in-out;
+}
+
+.blog-image:hover .blog-image-placeholder {
+    transform: scale(1.05);
+}
+
+.blog-image-placeholder-icon {
+    font-size: 44px;
+    opacity: 0.9;
+}
+
+.blog-image-placeholder-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+}

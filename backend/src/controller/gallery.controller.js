@@ -5,6 +5,18 @@ const { S3Client,  GetObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const s3 = new S3Client({ region: "ap-south-1" });
 
+// Order no. is optional: empty -> null, otherwise a whole number >= 0
+const parseOrderNo = (value) => {
+    if (value === undefined || value === null || String(value).trim() === '') {
+        return { value: null };
+    }
+    const orderNo = Number(value);
+    if (!Number.isInteger(orderNo) || orderNo < 0) {
+        return { error: "Order No. must be a whole number (0 or more)." };
+    }
+    return { value: orderNo };
+};
+
 let GalleryController = {
 
     getList: async (request, response, next) => {
@@ -86,12 +98,17 @@ let GalleryController = {
             if(request.body.type.trim() == '' || request.body.fileUrl.trim() == ''){
                 return responder.sendResponse(response, 200, "error", '', "Missing Required!");
             }
+            const orderNo = parseOrderNo(request.body.orderNo);
+            if(orderNo.error){
+                return responder.sendResponse(response, 200, "error", '', orderNo.error);
+            }
             {
                 const title = (request.body.title || "").trim();
                 const data = {
                     type: request.body.type.trim(),
                     title,
                     fileUrl: request.body.fileUrl.trim(),
+                    orderNo: orderNo.value,
                     createdBy: request.user.userId
                 };
                 let galleryCreate = await galleryService.createGallery(data);
@@ -134,12 +151,17 @@ let GalleryController = {
             if(request.body.type.trim() == '' || request.body.fileUrl.trim() == '' || request.body.galleryId == '' || !request.body.galleryId){
                 return responder.sendResponse(response, 200, "error", '', "Missing Required!");
             }
+            const orderNo = parseOrderNo(request.body.orderNo);
+            if(orderNo.error){
+                return responder.sendResponse(response, 200, "error", '', orderNo.error);
+            }
             {
                 const title = (request.body.title || "").trim();
                 const data = {
                     type: request.body.type.trim(),
                     title,
                     fileUrl: request.body.fileUrl.trim(),
+                    orderNo: orderNo.value,
                     updatedBy: request.user.userId,
                     updatedAt: new Date(),
                 };

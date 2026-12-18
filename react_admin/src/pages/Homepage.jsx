@@ -6,7 +6,7 @@ import axiosInstance from "../helper/constants/axiosInstance";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 
-import BannerSection from "../components/BannerSection";
+import HomeBannerSection from "../components/HomeBannerSection";
 import AboutSection from "../components/AboutSection";
 import FootprintSection from "../components/FootprintSection";
 import ProjectSection from "../components/ProjectSection";
@@ -14,6 +14,7 @@ import TestimonialSection from "../components/TestimonialSection";
 import VideoSection from "../components/VideoSection";
 import ZigZagSection from "../components/ZigZagSection";
 import FeatureSection from "../components/FeatureSection";
+import FooterImageSection from "../components/FooterImageSection";
 
 
 const HomePage = () => {
@@ -197,17 +198,12 @@ const HomePage = () => {
 
         <Accordion.Item eventKey="0">
           <Accordion.Header>
-            Section 1 - Banner
+            Section 1 - Banners (Carousel)
           </Accordion.Header>
 
           <Accordion.Body>
-            <BannerSection
-              data={formData.banner}
-              pageId={pageId}
-              onChange={(value) =>
-                handleSectionChange("banner", value)
-              }
-            />
+            {/* Multiple banners, stored in "BannerGalleries" */}
+            <HomeBannerSection />
           </Accordion.Body>
         </Accordion.Item>
 
@@ -319,6 +315,16 @@ const HomePage = () => {
                 handleSectionChange("feature", value)
               }
             />
+          </Accordion.Body>
+        </Accordion.Item>
+
+        <Accordion.Item eventKey="8">
+          <Accordion.Header>
+            Section 9 - Footer Image
+          </Accordion.Header>
+
+          <Accordion.Body>
+            <FooterImageSection page="home" />
           </Accordion.Body>
         </Accordion.Item>
 

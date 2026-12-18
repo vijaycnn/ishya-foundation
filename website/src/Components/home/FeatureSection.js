@@ -4,17 +4,15 @@ import media from "@/lib/media";
 import React, { useState, useEffect } from "react";  
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { useRouter } from "next/navigation";
+import { openSiteLink } from "@/lib/siteLink";
 import "../../Styles/Beneficiaries.css"; 
 
 const FeatureSection = ( {data} ) => {
 
-  const beneficiariesData = data;
+  const beneficiariesData = Array.isArray(data) ? data : [];
   // console.log("Feature DATA >>>",  homeData, beneficiariesData.length, beneficiariesData);
 
-  if (!beneficiariesData.length) {
-    return null;
-  }
-
+  // hooks must run on every render, before any early return
   const [currentIndex, setCurrentIndex] = useState(0);
   const router = useRouter();
 
@@ -29,21 +27,19 @@ const FeatureSection = ( {data} ) => {
   };
 
   useEffect(() => {
+    if (!beneficiariesData.length) return;
     const interval = setInterval(nextSlide, 5000);
     return () => clearInterval(interval);
-  }, []);
+  }, [beneficiariesData.length]);
+
+  if (!beneficiariesData.length) {
+    return null;
+  }
 
   // Function to handle navigation correctly
   const handleButtonClick = () => {
-    const currentLink = beneficiariesData[currentIndex]?.btnLink;
-
-    if (currentLink.startsWith("http")) {
-      // Open external links in a new tab
-      window.open(currentLink, "_blank");
-    } else {
-      // Navigate to internal routes
-      router.push(currentLink);
-    }
+    // external links open in a new tab; site links always resolve from the site root
+    openSiteLink(beneficiariesData[currentIndex]?.btnLink, router);
   };
 
   return (

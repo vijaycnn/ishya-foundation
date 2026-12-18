@@ -99,7 +99,7 @@ let FaqCategoryDataProvider = {
     });
   },
   //Use this service as to get ActiveDocumentList Only, using via filter options also
-  getFaqCategoryList: async (all = false) => {
+  getFaqCategoryList: async (all = false, pagination = {}) => {
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
       let filter = { isdeleted: 0 };
@@ -111,6 +111,7 @@ let FaqCategoryDataProvider = {
         orderBy = [['name', 'ASC']]
       }
       await conn.FaqCategories.findAndCountAll({
+        ...pagination, // admin list: one page ({} = all)
         attributes:columns,
         where: filter,
         order: orderBy,

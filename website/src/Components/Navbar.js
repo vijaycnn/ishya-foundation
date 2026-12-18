@@ -7,6 +7,7 @@ import Logo from "../Images/IshyaLogo.png";
 import { FaSearch, FaHandsHelping, FaBars, FaTimes } from "react-icons/fa";
 import Link from "next/link";
 import { OPEN_SUBSCRIBE_POPUP_EVENT } from "./SubscribePopup";
+import { toMenuSlug } from "@/lib/programCategory";
 
 const Navbar = ({homeData, menu}) => {
 
@@ -159,7 +160,7 @@ const Navbar = ({homeData, menu}) => {
                     {item.menu.map((menuItem) => (
                       <li key={menuItem}>
                         <Link
-                          href={`/${item.label.toLowerCase().replace(/ /g, "-")}/${menuItem.toLowerCase().replace(/ /g, "-")}`}
+                          href={`/${toMenuSlug(item.label)}/${toMenuSlug(menuItem)}`}
                           onClick={() => setIsMobileMenuOpen(false)}
                         >
                           {menuItem}

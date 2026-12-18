@@ -10,6 +10,7 @@ import Projects from "@/Components/home/Projects";
 import Partners from "@/Components/home/Partners";
 import ZigZagSection from "@/Components/home/ZigZagSection";
 import FeatureSection from "@/Components/home/FeatureSection";
+import FooterImage from "@/Components/FooterImage";
 import FloatingWhatsAppButton from "@/Components/FloatingWhatsappButton";
 
 export default async function HomePage() {
@@ -28,7 +29,14 @@ export default async function HomePage() {
   return (
     <main>
       <div>
-        <Banner data={homeData.PageBanners?.[0]} />
+        {/* Carousel of active banners ("HomeBanners"); falls back to the old single
+            banner if the API does not send HomeBanners yet (older backend). */}
+        <Banner
+          banners={
+            homeData.HomeBanners ??
+            (homeData.PageBanners?.[0] ? [homeData.PageBanners[0]] : [])
+          }
+        />
         <FloatingWhatsAppButton phoneNumber="+919871005650" message="Hello! I need some help." /> {/* Use the component */}
       
         <About data={homeData.PageAbouts?.[0]} />
@@ -64,6 +72,7 @@ export default async function HomePage() {
         <ZigZagSection homeData={homeData} data={homeData.PageZigZags} />
         <Partners data={homeData.partners} />
         <FeatureSection data={homeData.PageFeatures} />
+        <FooterImage image={homeData.FooterImage} />
       </div>
     </main>
   );

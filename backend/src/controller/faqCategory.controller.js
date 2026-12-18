@@ -1,13 +1,14 @@
 var momentz = require('moment-timezone');
 const responder = require('../utils/responder');
 const faqCategoryService = require('../services/faqCategory.service');
+const { getPagination } = require('../utils/pagination');
 const moment = require('moment');
 
 let FaqCategoryController = {
 
     getCategoryList: async (request, response, next) => {
         try {
-            let data = await faqCategoryService.getFaqCategoryList(true);
+            let data = await faqCategoryService.getFaqCategoryList(true, getPagination(request.query));
             // console.log('rows', data.rows);
 
             let dataList =  { 'totalRecord': data.count, 'list': data.rows };

@@ -172,3 +172,11 @@ export async function getBlogDetails(slug) {
   // console.log("Blogs API RESULT >>>", result);
   return result?.data || null;
 }
+
+// Our Programs page: programs + tab names ("All" first, then program types in their display order)
+export async function getProgramsPageData() {
+  const [programs, menuResult] = await Promise.all([getAllProgram(), getMenu()]);
+  const menu = menuResult?.data?.menu || [];
+  const categories = ["All", ...menu.map((item) => item.name?.trim()).filter(Boolean)];
+  return { programs, categories };
+}

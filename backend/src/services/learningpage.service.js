@@ -3,7 +3,7 @@ var fs = require('fs'),  csv = require('csv');
 
 let DataProvider = {
 
-  getList: async (type, all = false) => {
+  getList: async (type, all = false, pagination = {}) => {
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
       let filter = { isdeleted: 0, type: type };
@@ -13,6 +13,7 @@ let DataProvider = {
         filter = {...filter, status:1}
       }
       await conn.LearningPages.findAndCountAll({
+        ...pagination, // admin list: one page ({} = all)
         attributes:columns,
         where: filter,
         order: [['orderNumber', 'ASC'], ['id', 'ASC']],

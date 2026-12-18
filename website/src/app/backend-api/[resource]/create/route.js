@@ -1,4 +1,4 @@
-// Same-origin endpoint for the public website forms (Join Us, Contact Us, Subscribe).
+// Same-origin endpoint for the public website forms (Join Us, Contact Us, Subscribe, Submit Blog).
 //
 // The browser posts to this website's own address, e.g. /backend-api/joinUsUser/create, and this
 // handler passes the request on to the backend API (API_BASE_URL) from the Next server.
@@ -7,9 +7,11 @@
 // Nothing third-party is involved; it is only our own website server talking to our own API.
 
 // keep in sync with the website forms; anything else (e.g. admin endpoints) is not passed on
-const ALLOWED_RESOURCES = new Set(["joinUsUser", "contactUser", "subscribeUser"]);
+const ALLOWED_RESOURCES = new Set(["joinUsUser", "contactUser", "subscribeUser", "blogSubmission"]);
 
 const MAX_BODY_BYTES = 20 * 1024; // the largest form (2 x 2000-character text) is far below this
+// Submit Blog carries up to 10,000 characters of content (up to 3 bytes each in UTF-8)
+const MAX_BODY_BYTES_BY_RESOURCE = { blogSubmission: 64 * 1024 };
 const API_TIMEOUT = 15 * 1000;
 
 const UNREACHABLE_MESSAGE = "Unable to reach the server right now. Please try again later.";
@@ -32,11 +34,12 @@ export async function POST(request, { params }) {
   if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
     return jsonError(415, "Invalid request.");
   }
-  if (Number(request.headers.get("content-length") || 0) > MAX_BODY_BYTES) {
+  const maxBodyBytes = MAX_BODY_BYTES_BY_RESOURCE[resource] || MAX_BODY_BYTES;
+  if (Number(request.headers.get("content-length") || 0) > maxBodyBytes) {
     return jsonError(413, "Invalid request.");
   }
   const body = await request.text();
-  if (Buffer.byteLength(body) > MAX_BODY_BYTES) {
+  if (Buffer.byteLength(body) > maxBodyBytes) {
     return jsonError(413, "Invalid request.");
   }
 

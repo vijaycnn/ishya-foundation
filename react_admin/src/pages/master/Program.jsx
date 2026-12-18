@@ -131,7 +131,10 @@ function Program() {
         // console.log('>>> ', response.data);
         setIsLoading(false);
         if (response.data.status === "success") {
-          items[index].showRecord = currentStatus == 1 ? 0 : 1;
+          const nextValue = currentStatus == 1 ? 0 : 1;
+          setItems((prev) =>
+            prev.map((row, i) => (i === index ? { ...row, showRecord: nextValue } : row))
+          );
         }
       })
       .catch((error) => {

@@ -4,7 +4,7 @@ module.exports = (sequelize, DataTypes) => {
   class BannerGalleries extends Model {
     
     static associate(models) {
-      // define association here
+      BannerGalleries.belongsTo(models.PageMasters, { foreignKey: 'pageId' });
     }
   }
   BannerGalleries.init({
@@ -14,13 +14,23 @@ module.exports = (sequelize, DataTypes) => {
       primaryKey: true,
       type: DataTypes.INTEGER
     },
+    // null = legacy "Banner" menu row; set = banner of that page (e.g. home page carousel)
+    pageId: {
+      allowNull: true,
+      type: DataTypes.INTEGER,
+    },
+    sortOrder: {
+      allowNull: false,
+      type: DataTypes.INTEGER,
+      defaultValue: 0,
+    },
     type: {
       allowNull: false,     
       type: DataTypes.STRING,
     },
     fileUrl: {
       allowNull: false,     
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT,
     },
     title: {
       allowNull: true,     
@@ -29,6 +39,11 @@ module.exports = (sequelize, DataTypes) => {
     description: {
       allowNull: true,     
       type: DataTypes.STRING,
+    },
+    // Optional link opened when the banner is clicked (home page carousel)
+    linkUrl: {
+      allowNull: true,
+      type: DataTypes.STRING(500),
     },
     status:{
       type:DataTypes.INTEGER,

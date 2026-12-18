@@ -23,7 +23,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.STRING
     },
     fileUrl: {
-      allowNull: false,
+      allowNull: true, // visitor blogs have no image
       type: DataTypes.STRING
     },
     remarks: {
@@ -31,7 +31,7 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.TEXT
     },
     publishAt: {
-        allowNull: false,
+        allowNull: true, // set when the admin publishes a visitor blog
         type: DataTypes.DATE
     },
     publishBy: {
@@ -50,6 +50,18 @@ module.exports = (sequelize, DataTypes) => {
       type:DataTypes.INTEGER,
       defaultValue:0
     },
+    // 'admin' = written in admin, 'user' = sent from the website form
+    categoryType: {
+      allowNull: false,
+      type: DataTypes.STRING(20),
+      defaultValue: 'admin'
+    },
+    // submitter's email (visitor blogs only; never shown on the website)
+    authorEmail: {
+      allowNull: true,
+      type: DataTypes.STRING(150)
+    },
+    // 1 = Active, 0 = In-active, 2 = Under review (visitor blog awaiting approval)
     status:{
       type:DataTypes.INTEGER,
       defaultValue:1

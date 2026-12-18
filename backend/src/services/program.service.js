@@ -22,12 +22,15 @@ let DataProvider = {
     return new Promise(async function (resolve, reject) {
       let columns = ["id", "name", "title", "shortDesc", "fileUrl"];  
       let filter = { status: 1 };
+      let limit;
       if(showRecord){
         filter = {...filter, showRecord : 1 }
-      }      
+        limit = 4; // home page shows at most 4 programs
+      }
       await conn.Programs.findAll({
         attributes:columns,
         where: filter,
+        limit,
         include: [
             {
                 model: conn.ProgramTypes,
@@ -88,16 +91,18 @@ let DataProvider = {
     return data;
   },
   
-  getProgramList: async (all = false) => {
+  getProgramList: async (all = false, pagination = {}) => {
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
       let filter = {  };
-      let columns = ["id", "name", "title", "shortDesc", "fileUrl", "remarks",  "status", "createdAt"];
+      let columns = ["id", "name", "title", "shortDesc", "fileUrl", "remarks", "showRecord", "status", "createdAt"];
       if(!all){
         columns = ["id", "name", "title", "shortDesc", "fileUrl", "remarks"];
         filter = {...filter, status:1}
       }
       await conn.Programs.findAndCountAll({
+        ...pagination, // admin list: one page ({} = all)
+        distinct: true, // count programs, not joined rows
         attributes:columns,
         where: filter,
         include: [

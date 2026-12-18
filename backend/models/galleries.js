@@ -31,6 +31,10 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: true,
       type: DataTypes.STRING
     },
+    orderNo: {
+      allowNull: true,
+      type: DataTypes.INTEGER
+    },
     run_on_homepage: {
       allowNull: false,
       type:DataTypes.INTEGER,

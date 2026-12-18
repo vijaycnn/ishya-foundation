@@ -65,6 +65,14 @@ let DataProvider = {
         });
     });
   },
+  //Image above the website footer (one per page)
+  getPageFooterImage: async (pageName) => {
+    return conn.PageMasters.findOne({
+      attributes: ['id', 'footerImgfileUrl', 'footerImgStatus'],
+      where: { name: pageName, status: 1 },
+      raw: true,
+    });
+  },
   ////////////////Edit PageMaster////////////////////
   updatePageMaster: async (body, pageId) => {
     return new Promise(function (resolve, reject) {

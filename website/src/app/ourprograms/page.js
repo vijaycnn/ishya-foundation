@@ -1,8 +1,8 @@
 import ProjectsPage from "@/views/ProjectsPage";
-import { getAllProgram } from "@/lib/api";
+import { getProgramsPageData } from "@/lib/api";
 
 export default async function Page() {
-  const pageData = await getAllProgram();
+  const { programs: pageData, categories } = await getProgramsPageData();
     
   if (!pageData) {
       return (
@@ -11,5 +11,5 @@ export default async function Page() {
           </main>
       );
   }
-  return <ProjectsPage pageData={pageData} />;
+  return <ProjectsPage pageData={pageData} categories={categories} />;
 }

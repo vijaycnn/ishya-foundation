@@ -20,6 +20,7 @@ const pageRouter = require('./routes/page.route');
 const contactRouter = require('./routes/contact.route');
 const donateRouter = require('./routes/donate.route');
 const blogRouter = require('./routes/blog.route');
+const blogSubmissionRouter = require('./routes/blogSubmission.route');
 const galleryRouter = require('./routes/gallery.route');
 const partnerRouter = require('./routes/partner.route');
 const partnershipRouter = require('./routes/partnership.route');
@@ -132,6 +133,7 @@ app.use('/api/enquiry',  enquiryRouter);
 app.use('/api/contactUser',  contactUserRouter);
 app.use('/api/subscribeUser',  subscribeUserRouter);
 app.use('/api/joinUsUser',  joinUsUserRouter);
+app.use('/api/blogSubmission',  blogSubmissionRouter);
 
 //////
 app.use('/api/user',  userRouter);

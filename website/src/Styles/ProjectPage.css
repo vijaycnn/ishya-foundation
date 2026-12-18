@@ -33,14 +33,23 @@
     flex-grow: 1; /* Allow the grid to take up available space */
 }
 
+  /* All tabs on one row; scrolls sideways only if the screen is too narrow */
   .category-bar {
     display: flex;
-    justify-content: center; /* Center the buttons horizontally */
+    flex-wrap: nowrap;
+    gap: 8px;
+    justify-content: flex-start; /* centred by the auto margins below (stays scrollable) */
+    overflow-x: auto;
+    scrollbar-width: none;
     background-color: #f0f0f0; /* Example lighter shade of purple (adjust as needed) */
     padding: 10px;
     margin-bottom: 20px;
   }
-  
+
+  .category-bar::-webkit-scrollbar {
+    display: none;
+  }
+
   .category-button {
     background-color: transparent;
     border: 1px solid #ccc;
@@ -57,8 +66,34 @@
     border-color: #a0a0ff;
   }
   
+  /* Program tabs only (.category-button is also used on Gallery / Join Us) */
+  .category-bar .category-button {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap; /* label stays on one line */
+    margin: 0;
+    font-size: 15px;
+    padding: 8px 14px;
+  }
+
+  .category-bar .category-button:first-child {
+    margin-left: auto;
+  }
+
+  .category-bar .category-button:last-child {
+    margin-right: auto;
+  }
+
   .tick-mark {
       margin-left: 5px;
+  }
+
+  .no-projects {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: #777;
+      padding: 40px 0;
   }
   
   
@@ -66,6 +101,11 @@
   @media (max-width: 1024px) { /* Tablet */
     .content-wrapper {
         padding: 0 50px;
+    }
+
+    .category-bar .category-button {
+        font-size: 14px;
+        padding: 7px 10px;
     }
 }
 
@@ -75,6 +115,7 @@
     }
 
     .category-bar {
+        flex-wrap: nowrap;
         overflow-x: auto; /* Allows scrolling if too many categories */
         justify-content: flex-start;
         padding: 10px;

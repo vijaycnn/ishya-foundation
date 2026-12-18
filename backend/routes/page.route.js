@@ -1,7 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const pageController = require('../src/controller/page.controller');
+const footerImageController = require('../src/controller/pageFooterImage.controller');
 const auth = require('../middleware/auth');  
+const { rateLimit } = require('express-rate-limit');
+
+const footerImageLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { status: 'error', message: 'Too many requests. Please try again later.' },
+});
 
 //////////////////Frontend /////////////////////
 router.get('/detail/:type',  function (request, response, next) {
@@ -90,6 +100,12 @@ router.post("/updatePagefounder", [auth.login], function (request, response, nex
 router.post("/team/save", [auth.login], function (request, response, next) {
     pageController.saveTeam(request, response, next)
 });
+
+/////////////image above the footer (allowed pages: see controller) /////////////
+router.get("/:pageName/footerImage", [auth.login], footerImageController.getFooterImage);
+router.post("/:pageName/footerImage/uploadUrl", [footerImageLimiter, auth.login], footerImageController.getUploadUrl);
+router.post("/:pageName/footerImage/status", [footerImageLimiter, auth.login], footerImageController.changeFooterImageStatus);
+router.post("/:pageName/footerImage", [footerImageLimiter, auth.login], footerImageController.saveFooterImage);
 
 router.get("/getById/:pageType/:mentorId", [auth.login], function (request, response, next) {
     pageController.getById(request, response, next)

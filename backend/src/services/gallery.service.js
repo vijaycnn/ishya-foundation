@@ -91,10 +91,12 @@ let GalleryDataProvider = {
         filter = {...filter, type };
       }
       
-      let columns = ["id", "type", "title", "fileUrl", "remarks", "status", "createdAt"];
+      let columns = ["id", "type", "title", "fileUrl", "remarks", "orderNo", "status", "createdAt"];
       let orderBy = [['id', 'DESC']];
       if(!all){
-        columns = ["id", "type", "fileUrl",];
+        columns = ["id", "type", "fileUrl", "orderNo"];
+        // Website: by order no. (ascending); media without an order no. follow, newest first
+        orderBy = [['orderNo', 'ASC NULLS LAST'], ['id', 'DESC']];
         filter = {...filter, status:1}
       }else if(galleryStatus > 0){
         if(galleryStatus == 1){

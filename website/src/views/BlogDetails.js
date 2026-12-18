@@ -24,12 +24,16 @@ const BlogDetails = ({pageData}) => {
       {/* <Navbar /> */}
       
       {/* Hero Section with Blurred Background */}
-      <div className="blog-detail-hero" style={{ backgroundImage: `url(${blog?.image})` }}>
+      <div
+        className={`blog-detail-hero ${blog?.image ? "" : "blog-detail-hero--no-image"}`}
+        style={blog?.image ? { backgroundImage: `url(${blog.image})` } : undefined}
+      >
         <div className="blog-hero-overlay">
           <h1>{blog.title}</h1>
           <p>
-            <FaUser /> {blog.publishBy} &nbsp; | &nbsp;
-            <FaCalendarAlt /> {formatDate(blog.publishAt)}
+            {blog.publishBy && <><FaUser /> {blog.publishBy}</>}
+            {blog.publishBy && blog.publishAt && <> &nbsp; | &nbsp; </>}
+            {blog.publishAt && <><FaCalendarAlt /> {formatDate(blog.publishAt)}</>}
           </p>
         </div>
       </div>
@@ -37,7 +41,9 @@ const BlogDetails = ({pageData}) => {
       {/* Blog Content Section */}
       <div className="blog-details-container">
         <div className="blog-detail-card">
-          <img src={media(blog?.image)} alt={blog.title} className="blog-main-image" />
+          {blog?.image && (
+            <img src={media(blog.image)} alt={blog.title} className="blog-main-image" />
+          )}
           
           {              
             (blog.remarks) ?

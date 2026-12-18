@@ -18,6 +18,10 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: false,
       type: DataTypes.STRING
     },
+    orderNo: {
+      allowNull: true,
+      type: DataTypes.INTEGER
+    },
     status:{
       type:DataTypes.INTEGER,
       defaultValue:1

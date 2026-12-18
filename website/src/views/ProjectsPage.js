@@ -1,37 +1,32 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import ProjectTile from "../Components/ProjectsTile";
 import "../Styles/ProjectPage.css";
 import "../Styles/JoinUsPage.css";
 import PageHeader from "../Components/PageHeader";
+import { ALL_CATEGORY, toMenuSlug } from "@/lib/programCategory";
 
 // const categories = ['All', 'Education', 'Health & Wellbeing', 'Community Development', 'Women Empowerment', 'Environment', 'Art & Culture'];
 
-const ProjectsPage = ({ pageData }) => {
-  const [categories, setCategories] = useState([]);
-  useEffect(() => {
-    const storedPrograms = localStorage.getItem("menu");
+const ProjectsPage = ({ pageData, categories: categoryList, initialCategory = ALL_CATEGORY }) => {
+  // Tab names come from the server: "All", then program types in display order
+  const categories = categoryList || [];
 
-    if (storedPrograms) {
-      try {
-        setCategories(JSON.parse(storedPrograms));
-      } catch (error) {
-        console.error("Invalid programList in localStorage", error);
-      }
-    }
-  }, []);
-
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
 
   const handleCategoryClick = (category) => {
     setSelectedCategory(category);
+    // Keep the address in step with the tab, so it can be shared or refreshed
+    if (window.location.pathname.startsWith("/our-programs/")) {
+      window.history.replaceState(null, "", `/our-programs/${toMenuSlug(category)}`);
+    }
   };
 
   const filteredProjects =
-    selectedCategory === "All"
+    selectedCategory === ALL_CATEGORY
       ? pageData
       : pageData.filter(
-          (project) => project["ProgramType.name"] === selectedCategory,
+          (project) => project["ProgramType.name"]?.trim() === selectedCategory,
         );
 
   return (
@@ -65,6 +60,9 @@ const ProjectsPage = ({ pageData }) => {
               />
             </div>
           ))}
+          {filteredProjects.length === 0 && (
+            <p className="no-projects">No programs found in this category.</p>
+          )}
         </div>
       </div>
     </div>

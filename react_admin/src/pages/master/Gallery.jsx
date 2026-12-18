@@ -109,10 +109,11 @@ function Gallery() {
     // title: "",
     fileUrl: "",
     filePath: "",
+    orderNo: "",
   });
   const openAdd = () => {
     setMode("add"); setError(""); setSuccessMsg("");  setPreviewUrl("");
-    setFormData({ type: "", fileUrl: "", filePath : "" });
+    setFormData({ type: "", fileUrl: "", filePath : "", orderNo: "" });
     setUploadMediaFile(null);
     setShow(true);
   };
@@ -125,6 +126,7 @@ function Gallery() {
       // title: item.title,
       fileUrl: item.fileUrl,
       filePath : item.filePath,
+      orderNo: item.orderNo ?? "",
     });
     setPreviewUrl(item.filePath);
     setUploadMediaFile(null);
@@ -205,6 +207,7 @@ function Gallery() {
       type: formData.type,
       title: formData.title,
       fileUrl: fileUrl,
+      orderNo: formData.orderNo,
     };
     // console.log("data >>", data);
     await axiosInstance
@@ -215,7 +218,7 @@ function Gallery() {
           setFormData({
             type: "",
             title: "",
-            fileUrl: "",  filePath:""
+            fileUrl: "",  filePath:"", orderNo: ""
           });
           setSuccessMsg(response?.data?.message);
           setIsLoading(false);
@@ -240,6 +243,7 @@ function Gallery() {
       type: formData.type,
       title: formData.title,
       fileUrl: fileUrl,
+      orderNo: formData.orderNo,
     };
     // console.log("data >>", data);
     await axiosInstance
@@ -250,7 +254,7 @@ function Gallery() {
           setFormData({
             type: "",
             title: "",
-            fileUrl: "",  filePath:""
+            fileUrl: "",  filePath:"", orderNo: ""
           });
           setSuccessMsg(response?.data?.message);
           setIsLoading(false);
@@ -361,6 +365,11 @@ function Gallery() {
             setError("Mandatory fields are missing");
             hasError = true;
         }
+        if (values.orderNo !== "" && values.orderNo !== null && values.orderNo !== undefined
+            && !/^\d+$/.test(String(values.orderNo).trim())) {
+            setError("Order No. must be a whole number (0 or more)");
+            hasError = true;
+        }
         if (mode === "add" && (!uploadMediaFile || uploadMediaFile == null)) {
           setError("Media file is required");
           hasError = true;
@@ -439,6 +448,7 @@ function Gallery() {
               <th>Type</th>
               <th>File</th>
               {/* <th>Title</th> */}
+              <th>Order No.</th>
               <th>Status</th>
               <th width="120" className="col-fixed">
                 Action
@@ -489,6 +499,7 @@ function Gallery() {
                       }
                     </td>
                     {/* <td>{item.title}</td> */}
+                    <td>{item.orderNo ?? "-"}</td>
                     {/* <td>{moment(item.createdAt).format('DD-MM-YYYY')}</td> */}
                     <td>
                       {item.status == 1 ? <Badge bg="success" >Active</Badge> : <Badge bg="secondary" >In-active</Badge> } 
@@ -645,6 +656,22 @@ function Gallery() {
                         }
                     />
                     </FloatingLabel> */}
+                    <FloatingLabel controlId="galleryOrderNo" label="Order No. (display sequence)" className="mb-3" >
+                      <Form.Control
+                        type="number"
+                        min={0}
+                        step={1}
+                        placeholder="Order No."
+                        name="orderNo"
+                        value={formData.orderNo}
+                        onChange={(e) =>
+                          setFormData((prev) => ({...prev, orderNo: e.target.value }))
+                        }
+                      />
+                      <Form.Text muted>
+                        Lower numbers show first on the website. Leave empty to show after ordered media.
+                      </Form.Text>
+                    </FloatingLabel>
                     {mode === "edit" && previewUrl && (
                       <div className="mb-3 text-center">
                           <img

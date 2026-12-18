@@ -1,6 +1,7 @@
 var momentz = require('moment-timezone');
 const responder = require('../utils/responder');
 const programTypeService = require('../services/programType.service');
+const { getPagination } = require('../utils/pagination');
 const contactService = require('../services/contactus.service');
 const slideContextService = require('../services/slideContext.service');
 const programService = require('../services/program.service');
@@ -178,7 +179,7 @@ let ProgramController = {
     },
     getProgramList: async (request, response, next) => {
         try {
-            let data = await programService.getProgramList(true);
+            let data = await programService.getProgramList(true, getPagination(request.query));
             const rows = data.rows.map((r) => r.get({ plain: true }));
             const programs = await Promise.all(
                 rows.map(async (row) => {
@@ -303,6 +304,9 @@ let ProgramController = {
 
                 joinDescription:
                     body.joinDescription || '',
+
+                // Not shown on the home page until enabled from the Program list
+                showRecord: 0,
 
                 createdBy: userId
             };

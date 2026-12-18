@@ -1,6 +1,7 @@
 var momentz = require('moment-timezone');
 const responder = require('../utils/responder');
 const slideContextService = require('../services/slideContext.service');
+const { getPagination } = require('../utils/pagination');
 const moment = require('moment');
 
 let SlideContextController = {
@@ -30,7 +31,7 @@ let SlideContextController = {
     //use this for backend list
     getSlideContextList: async (request, response, next) => {
         try {
-            let data = await slideContextService.getSlideContextList(true);
+            let data = await slideContextService.getSlideContextList(true, getPagination(request.query));
             const rows = data.rows.map((r) => r.get({ plain: true }));
                             
             // console.log('lit >>>>>>>:::', mentors);
