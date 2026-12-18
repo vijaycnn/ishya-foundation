@@ -115,19 +115,16 @@ const SubscribePopup = () => {
   return (
     <div className="modern-subscribe-popup" role="dialog" aria-modal="true" aria-label="Subscribe to our newsletter">
       <div className="modern-popup-content">
+        <button type="button" className="modern-close-btn" onClick={handleClose} aria-label="Close">
+          &times;
+        </button>
         {isSubscribed ? (
           <div className="modern-subscription-success">
             <p>Subscribed: <span role="img" aria-label="tick">✔️</span></p>
             {messageBox}
-            <button type="button" className="modern-close-btn" onClick={handleClose}>
-              Close
-            </button>
           </div>
         ) : (
           <>
-            <button type="button" className="modern-close-btn" onClick={handleClose} aria-label="Close">
-              &times;
-            </button>
             <div className="modern-popup-header">
               <h2>Subscribe to Our Newsletter</h2>
               <p>Stay updated with our latest news and offers.</p>
