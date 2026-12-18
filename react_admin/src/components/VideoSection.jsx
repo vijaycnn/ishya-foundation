@@ -3,7 +3,7 @@ import { Card, Button, Form, Alert, Accordion, Spinner } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import LoadingSpinner from "./../components/LoadingSpinner";
 import axiosInstance from "../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../helper/uploadApi";
+import { compressAndUpload } from "../helper/uploadApi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 
 const VideoSection = ({ data = [], pageId, onChange }) => {
@@ -152,7 +152,6 @@ const VideoSection = ({ data = [], pageId, onChange }) => {
       fileUploadEvent(file);
       setPreviewUrl(URL.createObjectURL(file));
     };
-    const getUploadUrl = (file) => requestUploadUrl(file);
 
     const validation = (values) => {
         setError("");
@@ -220,30 +219,23 @@ const VideoSection = ({ data = [], pageId, onChange }) => {
     const formProcess = async () => {
         // console.log("fileObject >>", `${baseURL}/enquiry/upload-url`, uploadMediaFile);
 
-        const { uploadUrl, fileUrl } = await getUploadUrl(uploadMediaFile);
-        console.log("s3 url >>", uploadUrl, " ::::", fileUrl);
-
-        const uploadRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": uploadMediaFile.type },
-        body: uploadMediaFile,
-        });
+        const { uploadRes, fileUrl, type } = await compressAndUpload(uploadMediaFile);
         console.log("uploadRes", uploadRes);
         if (uploadRes.status !== 200) {
             throw new Error("Media upload failed");
         }            
         if(!videoFormData.id){
-            await addMedia(fileUrl.trim());
+            await addMedia(fileUrl.trim(), type);
         }else{
-            await updateMedia(videoFormData.id, fileUrl.trim());
+            await updateMedia(videoFormData.id, fileUrl.trim(), type);
         }
     };
 
-    const addMedia = async (fileUrl) => {
+    const addMedia = async (fileUrl, type) => {
 
         const body = {
             pageId,
-            type: videoFormData.type,
+            type,
             fileUrl,
         };
         console.log("add video >>", body);
@@ -279,11 +271,11 @@ const VideoSection = ({ data = [], pageId, onChange }) => {
         }
     };
 
-    const updateMedia = async (videoId, fileUrl) => {
+    const updateMedia = async (videoId, fileUrl, type) => {
 
         const body = {
             videoId,
-            type: videoFormData.type,
+            type,
             fileUrl,
         };
 

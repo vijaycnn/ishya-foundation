@@ -2,7 +2,7 @@ import {Container, Alert, Form,Badge,Row,Col,Button,} from "react-bootstrap";
 import { useNavigate, Link } from "react-router-dom";
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../../helper/uploadApi";
+import { compressAndUpload } from "../../helper/uploadApi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 
 function Banner() {
@@ -114,19 +114,10 @@ function Banner() {
     }
   };
   
-  const getUploadUrl = (file) => requestUploadUrl(file);
-
     const formProcess = async () => {    
         // console.log("fileObject >>", `${baseURL}/enquiry/upload-url`, uploadMediaFile);
         
-        const { uploadUrl, fileUrl } = await getUploadUrl(uploadMediaFile);
-        // console.log("s3 url >>", uploadUrl, " ::::", fileUrl);
-
-        const uploadRes = await fetch(uploadUrl, {
-            method: "PUT",
-            headers: { "Content-Type": uploadMediaFile.type },
-            body: uploadMediaFile,
-        });
+        const { uploadRes, fileUrl } = await compressAndUpload(uploadMediaFile);
         console.log("uploadRes", uploadRes);
         // const uploadRes = { status : 200 }
         if (uploadRes.status == 200) {

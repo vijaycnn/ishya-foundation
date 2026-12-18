@@ -3,7 +3,7 @@ import { Card, Button, Form,  Row, Col, Alert, Spinner } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import LoadingSpinner from "./../components/LoadingSpinner";
 import axiosInstance from "../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../helper/uploadApi";
+import { compressAndUpload } from "../helper/uploadApi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 
 const ContactSection = ({ data, onChange }) => {
@@ -346,19 +346,10 @@ const ContactSection = ({ data, onChange }) => {
     }
   };
 
-  const getUploadUrl = (file) => requestUploadUrl(file);
-
   const uploadFileOnS3 = async (mediaFile) => {
     // console.log("fileObject >>", `${baseURL}/enquiry/upload-url`, mediaFile);
     setIsLoading(true);
-    const { uploadUrl, fileUrl } = await getUploadUrl(mediaFile);
-    // console.log("s3 url >>", uploadUrl, " ::::", fileUrl);
-
-    const uploadRes = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": mediaFile.type },
-      body: mediaFile,
-    });
+    const { uploadRes, fileUrl } = await compressAndUpload(mediaFile);
     // console.log("uploadRes", uploadRes);
     if (uploadRes.status == 200) {
       setIsLoading(false);

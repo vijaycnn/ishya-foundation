@@ -178,7 +178,7 @@ const FooterImageSection = ({ page, emptyNote = "Nothing is shown on the website
             <p className="text-muted mb-3">
               <small>
                 Shown full width, just above the website footer, only while <b>Active</b>.
-                Recommended: a wide image, 1920 px across. JPG, PNG, WEBP or GIF. Images over 5 MB are
+                Recommended: a wide image, 1920 px across. JPG, PNG, WEBP or GIF. Images over 500 KB are
                 compressed automatically (max. {formatBytes(MAX_INPUT_BYTES)}); GIFs must be 5 MB or less.
               </small>
             </p>

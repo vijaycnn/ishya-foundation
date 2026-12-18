@@ -11,7 +11,7 @@ import React, { useState, useEffect, useRef, } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import axiosInstance from "../../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../../helper/uploadApi";
+import { compressAndUpload } from "../../helper/uploadApi";
 import { decode as base64_decode } from "base-64";
 import { isQuillEmpty } from "../../helper/validation";
 
@@ -401,25 +401,13 @@ function EditProgram() {
   };
 
   // --------------------------------------------------
-  // S3 Upload URL
-  // --------------------------------------------------
-
-  const getUploadUrl = (file) => requestUploadUrl(file);
-
-  // --------------------------------------------------
   // Upload File
   // --------------------------------------------------
 
   const uploadFile = async (file) => {
     if (!file) { return ""; }
 
-    const { uploadUrl,fileUrl,} = await getUploadUrl(file);
-    const uploadRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": file.type, },
-        body: file,
-      }
-    );
+    const { uploadRes, fileUrl } = await compressAndUpload(file);
 
     if (!uploadRes.ok) {
       throw new Error( `Unable to upload file: ${file.name}` );

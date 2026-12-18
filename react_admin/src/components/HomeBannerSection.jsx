@@ -3,7 +3,7 @@ import { Card, Button, Form, Alert, Table, Badge, Spinner } from "react-bootstra
 import { useNavigate } from "react-router-dom";
 import { BiUpArrowAlt, BiDownArrowAlt, BiTrash, BiImageAdd, BiSave } from "react-icons/bi";
 import axiosInstance from "../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../helper/uploadApi";
+import { uploadToS3 } from "../helper/uploadApi";
 import {
   prepareBannerImage,
   formatBytes,
@@ -106,16 +106,9 @@ const HomeBannerSection = () => {
     }
   };
 
-  const uploadToS3 = async (file) => {
-    const { uploadUrl, fileUrl } = await requestUploadUrl(file);
-    if (!uploadUrl) throw new Error("Could not get upload URL");
-
-    const put = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": file.type },
-      body: file,
-    });
-    if (put.status !== 200) throw new Error("Image upload failed");
+  const uploadBanner = async (file) => {
+    const { uploadRes, fileUrl } = await uploadToS3(file);
+    if (uploadRes.status !== 200) throw new Error("Image upload failed");
     return fileUrl.trim();
   };
 
@@ -156,7 +149,7 @@ const HomeBannerSection = () => {
     setAdding(true);
     setError("");
     try {
-      const fileUrl = await uploadToS3(newFile);
+      const fileUrl = await uploadBanner(newFile);
       const res = await axiosInstance.post(`${API}/create`, {
         type: newFile.type,
         fileUrl,
@@ -188,7 +181,7 @@ const HomeBannerSection = () => {
     }
     setBusyId(banner.id);
     try {
-      const fileUrl = await uploadToS3(ready);
+      const fileUrl = await uploadBanner(ready);
       const res = await axiosInstance.post(`${API}/update`, {
         bannerId: banner.id,
         title: titles[banner.id] ?? banner.title,
@@ -308,7 +301,7 @@ const HomeBannerSection = () => {
           <p className="text-muted mb-3">
             <small>
               Recommended size: 1920 × 1080 px (landscape). JPG, PNG, WEBP or GIF.
-              Images over 5 MB are compressed automatically (max. {formatBytes(MAX_INPUT_BYTES)});
+              Images over 500 KB are compressed automatically (max. {formatBytes(MAX_INPUT_BYTES)});
               GIFs must be 5 MB or less.
             </small>
           </p>

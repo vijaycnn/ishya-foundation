@@ -7,33 +7,6 @@ const s3 = new S3Client({
   region: process.env.AWS_REGION,  // Role credentials auto-used
 });
 
-export const generateUploadUrl = async (req, res) => {
-  try {
-    const { fileName, fileType } = req.body;
-    const ext = path.extname(fileName);
-
-    // const key = `uploads/${crypto.randomUUID()}${ext}`;
-    const key = `uploads/file_${Date.now()}${ext}`;
-
-    const command = new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      ContentType: fileType,
-    });
-
-    const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 300 });
-
-    return res.json({
-      status: "success",
-      uploadUrl,
-      key,
-      fileUrl: `https://${process.env.S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`
-    });
-
-  } catch (err) {
-    return res.status(500).json({ status: "error", message: err.message });
-  }
-};
 // ---------- Admin uploads (login required, see enquiry.route.js) ----------
 const UPLOAD_FOLDERS = ['gallery', 'News', 'Blog', 'NewsLetters'];
 const MB = 1024 * 1024;
@@ -49,6 +22,7 @@ const UPLOAD_TYPES = {
   'image/tiff': { max: 200 * MB, ext: ['tiff', 'tif'] },
   'image/svg+xml': { max: 200 * MB, ext: ['svg'] },
   'application/pdf': { max: 200 * MB, ext: ['pdf'] },
+  'application/msword': { max: 200 * MB, ext: ['doc'] },
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { max: 200 * MB, ext: ['docx'] },
   'audio/mpeg': { max: 500 * MB, ext: ['mp3', 'mpga', 'mpeg'] },
   'video/mp4': { max: 500 * MB, ext: ['mp4', 'm4v', 'mp4v', 'mpg4'] },
@@ -63,48 +37,64 @@ const UPLOAD_TYPES = {
 
 const badRequest = (res, message) => res.status(400).json({ status: "error", message });
 
+// Validates the file details and replies with an upload link for a new file under `prefix`
+const sendUploadUrl = async (req, res, prefix) => {
+  const { fileName, fileType, fileSize } = req.body;
+
+  if (typeof fileName !== 'string' || !fileName.trim()) return badRequest(res, "Invalid file name.");
+
+  const type = typeof fileType === 'string' && Object.hasOwn(UPLOAD_TYPES, fileType) ? UPLOAD_TYPES[fileType] : null;
+  if (!type) return badRequest(res, "This file type is not allowed.");
+  if (!Number.isInteger(fileSize) || fileSize <= 0) return badRequest(res, "Invalid file size.");
+  if (fileSize > type.max) return badRequest(res, `File size must be less than ${type.max / MB} MB.`);
+
+  const original = path.extname(fileName).slice(1).toLowerCase();
+  const extension = type.ext.includes(original) ? original : type.ext[0];
+
+  // Random part: names cannot be guessed, and two uploads in the same millisecond do not overwrite each other
+  const key = `${prefix}file_${Date.now()}_${randomBytes(8).toString('hex')}.${extension}`;
+
+  const command = new PutObjectCommand({
+    Bucket: process.env.S3_BUCKET,
+    Key: key,
+    ContentType: fileType,
+    ContentLength: fileSize,
+  });
+
+  // Signing these headers makes S3 refuse any other file type or size
+  const uploadUrl = await getSignedUrl(s3, command, {
+    expiresIn: 900,
+    signableHeaders: new Set(['host', 'content-type', 'content-length']),
+  });
+
+  return res.json({
+    status: "success",
+    uploadUrl,
+    fileUrl: `https://${process.env.S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`,
+    key
+  });
+};
+
+const uploadUrlError = (res, err) => {
+  console.error("Generate upload URL error:", err);
+  return res.status(500).json({ status: "error", message: "Unable to generate upload URL." });
+};
+
+export const generateUploadUrl = async (req, res) => {
+  try {
+    return await sendUploadUrl(req, res, 'uploads/');
+  } catch (err) {
+    return uploadUrlError(res, err);
+  }
+};
+
 export const generateUrl = async (req, res) => {
   try {
-    const { fileName, fileType, fileSize, folderPath } = req.body;
-
-    const folder = folderPath ?? 'gallery';
+    const folder = req.body.folderPath ?? 'gallery';
     if (!UPLOAD_FOLDERS.includes(folder)) return badRequest(res, "Invalid upload folder.");
-    if (typeof fileName !== 'string' || !fileName.trim()) return badRequest(res, "Invalid file name.");
-
-    const type = typeof fileType === 'string' && Object.hasOwn(UPLOAD_TYPES, fileType) ? UPLOAD_TYPES[fileType] : null;
-    if (!type) return badRequest(res, "This file type is not allowed.");
-    if (!Number.isInteger(fileSize) || fileSize <= 0) return badRequest(res, "Invalid file size.");
-    if (fileSize > type.max) return badRequest(res, `File size must be less than ${type.max / MB} MB.`);
-
-    const original = path.extname(fileName).slice(1).toLowerCase();
-    const extension = type.ext.includes(original) ? original : type.ext[0];
-
-    // Random part: names cannot be guessed, and two uploads in the same millisecond do not overwrite each other
-    const key = `uploads/${folder}/file_${Date.now()}_${randomBytes(8).toString('hex')}.${extension}`;
-
-    const command = new PutObjectCommand({
-      Bucket: process.env.S3_BUCKET,
-      Key: key,
-      ContentType: fileType,
-      ContentLength: fileSize,
-    });
-
-    // Signing these headers makes S3 refuse any other file type or size
-    const uploadUrl = await getSignedUrl(s3, command, {
-      expiresIn: 900,
-      signableHeaders: new Set(['host', 'content-type', 'content-length']),
-    });
-
-    return res.json({
-      status: "success",
-      uploadUrl,
-      fileUrl: `https://${process.env.S3_BUCKET}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`,
-      key
-    });
-
+    return await sendUploadUrl(req, res, `uploads/${folder}/`);
   } catch (err) {
-    console.error("Generate upload URL error:", err);
-    return res.status(500).json({ status: "error", message: "Unable to generate upload URL." });
+    return uploadUrlError(res, err);
   }
 };
 

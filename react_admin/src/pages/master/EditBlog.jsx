@@ -12,7 +12,7 @@ import React, { useState, useEffect } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import axiosInstance from "../../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../../helper/uploadApi";
+import { compressAndUpload } from "../../helper/uploadApi";
 import { decode as base64_decode, encode as base64_encode } from "base-64";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 
@@ -225,17 +225,9 @@ function EditBlog() {
     }
   };
 
-  const getUploadUrl = (file) => requestUploadUrl(file, 'Blog');
-
   const uploadFileOnS3 = async () => {
     setLoading(true);
-    const { uploadUrl, fileUrl } = await getUploadUrl(uploadMediaFile);
-
-    const uploadRes = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": uploadMediaFile.type },
-      body: uploadMediaFile,
-    });
+    const { uploadRes, fileUrl } = await compressAndUpload(uploadMediaFile, 'Blog');
     // console.log("uploadRes", uploadRes);
     if (uploadRes.status == 200) {
       setLoading(false);

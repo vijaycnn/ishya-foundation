@@ -5,7 +5,7 @@ import ReactPaginate from "react-paginate";
 import { BiPencil, BiTrash } from "react-icons/bi";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import axiosInstance from "../../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../../helper/uploadApi";
+import { compressAndUpload } from "../../helper/uploadApi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 
 function Guideline() {
@@ -154,19 +154,10 @@ function Guideline() {
     getSlideFiles();
   };
 
-  const getUploadUrl = (file) => requestUploadUrl(file);
-
   const formProcess = async () => {
     // console.log("fileObject >>", `${baseURL}/enquiry/upload-url`, uploadMediaFile);
 
-    const { uploadUrl, fileUrl } = await getUploadUrl(uploadMediaFile);
-    // console.log("s3 url >>", uploadUrl, " ::::", fileUrl);
-
-    const uploadRes = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": uploadMediaFile.type },
-      body: uploadMediaFile,
-    });
+    const { uploadRes, fileUrl } = await compressAndUpload(uploadMediaFile);
     // console.log("uploadRes", uploadRes);
     // const uploadRes = { status : 200 }
     if (uploadRes.status == 200) {

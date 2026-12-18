@@ -58,7 +58,7 @@ const adminFileLimiter = rateLimit({
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100* 1024 * 1024 } }); // 100MB limit
 
-router.post("/upload-url", [uploadLimiter, uploadValidation], generateUploadUrl);    //for Participants
+router.post("/upload-url", [uploadLimiter, auth.login, uploadValidation], generateUploadUrl);    //for Participants
 router.post("/generateUrl", [auth.login, adminFileLimiter], generateUrl);         //for Galleries or home contents
 router.post("/download-url", [auth.login, adminFileLimiter], getDownloadUrl);
 
@@ -99,9 +99,10 @@ router.get('/file/:image', function (request, response, next) {
     });
 });
 
-router.get('/mediaList', function (request, response, next) {
-    enquiryController.getMediaList(request, response, next);
-});
+// Disabled: not used by the admin or the website, and it listed the uploaded files without login
+// router.get('/mediaList', function (request, response, next) {
+//     enquiryController.getMediaList(request, response, next);
+// });
 // router.post("/create", upload.single('uploadMediaFile'), function (request, response, next) {
 //     enquiryController.createEnquiry(request, response, next)
 // });

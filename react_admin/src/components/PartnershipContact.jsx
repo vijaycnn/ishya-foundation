@@ -6,7 +6,7 @@ import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 
 import axiosInstance from "../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../helper/uploadApi";
+import { compressAndUpload } from "../helper/uploadApi";
 import { isQuillEmpty } from "../helper/validation";
 
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
@@ -295,12 +295,6 @@ const PartnershipContactSection = ({ data, pageId, onChange }) => {
   };
 
   // --------------------------------------------------
-  // Generate S3 upload URL
-  // --------------------------------------------------
-
-  const getUploadUrl = (file) => requestUploadUrl(file);
-
-  // --------------------------------------------------
   // Upload file to S3
   // --------------------------------------------------
 
@@ -309,15 +303,7 @@ const PartnershipContactSection = ({ data, pageId, onChange }) => {
       return null;
     }
 
-    const { uploadUrl, fileUrl, key } = await getUploadUrl(file);
-
-    const uploadRes = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": file.type,
-      },
-      body: file,
-    });
+    const { uploadRes, fileUrl, key } = await compressAndUpload(file);
 
     if (!uploadRes.ok) {
       throw new Error(`Unable to upload file: ${file.name}`);

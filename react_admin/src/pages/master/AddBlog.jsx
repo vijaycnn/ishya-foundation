@@ -12,7 +12,7 @@ import React, { useState, useEffect } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import axiosInstance from "../../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../../helper/uploadApi";
+import { compressAndUpload } from "../../helper/uploadApi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 
 function AddBlog() {
@@ -146,17 +146,9 @@ function AddBlog() {
     }
   };
 
-  const getUploadUrl = (file) => requestUploadUrl(file, 'Blog');
-
   const formProcess = async () => {
 
-    const { uploadUrl, fileUrl } = await getUploadUrl(uploadMediaFile);
-
-    const uploadRes = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": uploadMediaFile.type },
-      body: uploadMediaFile,
-    });
+    const { uploadRes, fileUrl } = await compressAndUpload(uploadMediaFile, 'Blog');
     // console.log("uploadRes", uploadRes);
     // const uploadRes = { status : 200 }
     if (uploadRes.status == 200) {

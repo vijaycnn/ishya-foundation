@@ -11,7 +11,7 @@ import React, { useState, useEffect, useRef } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import axiosInstance from "../../helper/constants/axiosInstance";
-import { requestUploadUrl } from "../../helper/uploadApi";
+import { compressAndUpload } from "../../helper/uploadApi";
 import { isQuillEmpty } from "../../helper/validation";
 
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
@@ -301,12 +301,6 @@ function AddProgram() {
   };
 
   // --------------------------------------------------
-  // S3 Upload URL
-  // --------------------------------------------------
-
-  const getUploadUrl = (file) => requestUploadUrl(file);
-
-  // --------------------------------------------------
   // Upload file to S3
   // --------------------------------------------------
 
@@ -315,15 +309,7 @@ function AddProgram() {
       return "";
     }
 
-    const { uploadUrl, fileUrl } = await getUploadUrl(file);
-
-    const uploadRes = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: {
-        "Content-Type": file.type,
-      },
-      body: file,
-    });
+    const { uploadRes, fileUrl } = await compressAndUpload(file);
 
     if (!uploadRes.ok) {
       throw new Error(
