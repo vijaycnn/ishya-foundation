@@ -11,6 +11,7 @@ let DataProvider = {
       let filter = {  };
       let columns = ["id", "slug", "title", "fileUrl", "remarks", "publishBy", "status", "publishAt",
         "categoryType", "authorEmail", "createdAt"];
+      let orderBy = [ ['id', 'DESC'] ];
       if (all) {
         if (['admin', 'user'].includes(filters.blogType)) {
           filter = { ...filter, categoryType: filters.blogType };
@@ -22,12 +23,14 @@ let DataProvider = {
       if(!all){
         columns = ["id", "slug", "title", "fileUrl", "remarks", "publishAt", "publishBy" ];
         filter = {...filter, status:1}
+        // Website: oldest published blog first, latest last
+        orderBy = [ ['publishAt', 'ASC NULLS LAST'], ['id', 'ASC'] ];
       }
       await conn.Blogs.findAndCountAll({
         ...pagination, // admin list: one page ({} = all)
         attributes:columns,
         where: filter,
-        order: [ ['id', 'DESC']],
+        order: orderBy,
         // raw: true,
         // logging:console.log
       })

@@ -3,9 +3,9 @@
 import media from "@/lib/media";
 import React, { useState } from "react";
 import { useParams } from "next/navigation";
-import { FaHeart, FaComment, FaShareAlt, FaCalendarAlt, FaUser } from "react-icons/fa";
+import { FaHeart, FaComment, FaShareAlt, FaCalendarAlt, FaClock, FaUser } from "react-icons/fa";
 import "../Styles/BlogDetails.css";
-import { formatDate } from "@/utils/dateFormat";
+import { formatDate, readingTime, BLOG_TIME_ZONE } from "@/utils/dateFormat";
       
 const BlogDetails = ({pageData}) => {
 
@@ -33,7 +33,8 @@ const BlogDetails = ({pageData}) => {
           <p>
             {blog.publishBy && <><FaUser /> {blog.publishBy}</>}
             {blog.publishBy && blog.publishAt && <> &nbsp; | &nbsp; </>}
-            {blog.publishAt && <><FaCalendarAlt /> {formatDate(blog.publishAt)}</>}
+            {blog.publishAt && <><FaCalendarAlt /> {formatDate(blog.publishAt, BLOG_TIME_ZONE)}</>}
+            {blog.remarks && <> &nbsp; | &nbsp; <FaClock /> {readingTime(blog.remarks)}</>}
           </p>
         </div>
       </div>

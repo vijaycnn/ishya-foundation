@@ -57,11 +57,13 @@ const uniqueVisitorSlug = async (title) => {
     return `${base}-${Date.now()}`;
 };
 
-// '' / invalid -> null, so the DB never gets an empty string for a date
+// '' / invalid -> null, so the DB never gets an empty string for a date.
+// The admin form sends the time without a zone ("2026-12-19T13:01"): it is Indian time,
+// whatever the time zone of the server.
 const toDateOrNull = (value) => {
     if (!value) return null;
-    const date = new Date(value);
-    return isNaN(date.getTime()) ? null : date;
+    const date = momentz.tz(value, momentz.ISO_8601, 'Asia/Kolkata');
+    return date.isValid() ? date.toDate() : null;
 };
 
 let BlogController = {
@@ -253,7 +255,7 @@ let BlogController = {
                     slug: request.body.slug.trim(),
                     fileUrl: request.body.fileUrl,
                     remarks: request.body.remarks ? request.body.remarks.trim() : '',
-                    publishAt: request.body?.publishAt ?? '',
+                    publishAt: toDateOrNull(request.body?.publishAt) || new Date(), // a published blog always has a publish date
                     publishBy: request.body?.publishBy ?? '',
                     categoryType: BLOG_CATEGORY.ADMIN,
                     createdBy: request.user.userId

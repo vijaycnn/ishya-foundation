@@ -4,7 +4,7 @@ import media from "@/lib/media";
 import React from "react";
 import { FaCalendarAlt, FaClock, FaUser, FaPenNib } from "react-icons/fa"; // Calendar & Clock icons
 import PageHeader from '../Components/PageHeader';
-import { truncateHtml, formatDate } from "@/utils/dateFormat";
+import { truncateHtml, formatDate, readingTime, BLOG_TIME_ZONE } from "@/utils/dateFormat";
 import "../Styles/Blogs.css"; // Ensure styling is applied
 
 import BlogHero from "../Images/bloghero.png"
@@ -132,8 +132,8 @@ const Blogs = ({pageData}) => {
               <Link href={`/blog/${blog.slug}`} className="blog-title">{blog.title}</Link>
               <div className="blog-meta">
                {blog.publishBy && <><FaUser className="icon" /> <span>{blog.publishBy}</span></>}
-                {blog.publishAt && <><FaCalendarAlt className="icon" /> <span>{formatDate(blog.publishAt)}</span></>}
-                {/* <FaClock className="icon" /> <span>{blog.readTime}</span> */}
+                {blog.publishAt && <><FaCalendarAlt className="icon" /> <span>{formatDate(blog.publishAt, BLOG_TIME_ZONE)}</span></>}
+                {blog.remarks && <><FaClock className="icon" /> <span>{readingTime(blog.remarks)}</span></>}
               </div>
               <Link href={`/blog/${blog.slug}`} className="blog-excerpt">{truncateHtml(blog.remarks, 380)}
               {/* {              

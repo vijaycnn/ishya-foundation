@@ -1,19 +1,20 @@
 import { decode } from "he";
 
-export function formatDate(date) {
+// Blogs are published in Indian time
+export const BLOG_TIME_ZONE = "Asia/Kolkata";
+
+export function formatDate(date, timeZone = "UTC") {
     if (!date) return "";
 
     return new Date(date).toLocaleDateString("en-US", {
         month: "short",
         day: "2-digit",
         year: "numeric",
-        timeZone: "UTC",
+        timeZone,
     });
 }
 
-export function truncateHtml(html, maxLength = 100) {
-    if (!html) return "";
-
+function htmlToText(html) {
     // Decode HTML entities
     let text = decode(String(html));
 
@@ -24,9 +25,23 @@ export function truncateHtml(html, maxLength = 100) {
     text = decode(text);
 
     // Normalize whitespace
-    const cleanText = text
+    return text
         .replace(/[\s\u00A0]+/g, " ")
         .trim();
+}
+
+// Reading time of a blog at an average of 200 words a minute, e.g. "7 min"
+export function readingTime(html) {
+    if (!html) return "";
+
+    const words = htmlToText(html).split(" ").filter(Boolean).length;
+    return `${Math.max(1, Math.ceil(words / 200))} min`;
+}
+
+export function truncateHtml(html, maxLength = 100) {
+    if (!html) return "";
+
+    const cleanText = htmlToText(html);
 
     if (cleanText.length <= maxLength) {
         return cleanText;
