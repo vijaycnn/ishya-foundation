@@ -1,3 +1,5 @@
+import { requestDownloadUrl } from "./helper/uploadApi";
+
 const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND;
 const authToken = localStorage.getItem("auth-token");
 
@@ -45,12 +47,7 @@ export const forgotPasswordLinkVerify = async (params) => {
 };
 export const getDownloadUrl = async (key) => {
   if(key){
-    const response = await fetch(`${baseURL}/api/enquiry/download-url`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key })
-    });
-    return await response.json();
+    return requestDownloadUrl(key).catch((err) => alert(err.message));
   }
 };
 export const enquiryList = async (params) => {

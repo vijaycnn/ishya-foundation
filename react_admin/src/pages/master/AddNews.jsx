@@ -12,8 +12,8 @@ import React, { useState, useEffect } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import axiosInstance from "../../helper/constants/axiosInstance";
+import { requestUploadUrl } from "../../helper/uploadApi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
-const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 
 function AddNews() {
   const [error, setError] = useState("");
@@ -134,18 +134,7 @@ function AddNews() {
     }
   };
 
-  const getUploadUrl = async (file) => {
-    const response = await fetch(`${baseURL}/enquiry/generateUrl`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fileName: file.name,
-        fileType: file.type,
-        folderPath: 'News',
-      }),
-    });
-    return response.json();
-  };
+  const getUploadUrl = (file) => requestUploadUrl(file, 'News');
 
   const formProcess = async () => {
     // console.log("fileObject >>", `${baseURL}/enquiry/upload-url`, uploadMediaFile);

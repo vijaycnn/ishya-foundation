@@ -3,8 +3,8 @@ import { Card, Button, Form,  Row, Col, Alert, Spinner } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import LoadingSpinner from "./../components/LoadingSpinner";
 import axiosInstance from "../helper/constants/axiosInstance";
+import { requestUploadUrl } from "../helper/uploadApi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
-const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 
 const ContactSection = ({ data, onChange }) => {
 
@@ -346,17 +346,7 @@ const ContactSection = ({ data, onChange }) => {
     }
   };
 
-  const getUploadUrl = async (file) => {
-    const response = await fetch(`${baseURL}/enquiry/generateUrl`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fileName: file.name,
-        fileType: file.type,
-      }),
-    });
-    return response.json();
-  };
+  const getUploadUrl = (file) => requestUploadUrl(file);
 
   const uploadFileOnS3 = async (mediaFile) => {
     // console.log("fileObject >>", `${baseURL}/enquiry/upload-url`, mediaFile);

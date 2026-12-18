@@ -11,11 +11,11 @@ import React, { useState, useEffect, useRef, } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import axiosInstance from "../../helper/constants/axiosInstance";
+import { requestUploadUrl } from "../../helper/uploadApi";
 import { decode as base64_decode } from "base-64";
 import { isQuillEmpty } from "../../helper/validation";
 
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
-const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 
 const MAX_NEEDS = 3;
 const MAX_FILE_SIZE_MB = 5;
@@ -404,29 +404,7 @@ function EditProgram() {
   // S3 Upload URL
   // --------------------------------------------------
 
-  const getUploadUrl = async (file) => {
-    const response = await fetch(
-      `${baseURL}/enquiry/generateUrl`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          fileName: file.name,
-          fileType: file.type,
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error(
-        "Unable to generate upload URL."
-      );
-    }
-
-    return response.json();
-  };
+  const getUploadUrl = (file) => requestUploadUrl(file);
 
   // --------------------------------------------------
   // Upload File

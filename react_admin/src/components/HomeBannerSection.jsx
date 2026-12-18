@@ -3,6 +3,7 @@ import { Card, Button, Form, Alert, Table, Badge, Spinner } from "react-bootstra
 import { useNavigate } from "react-router-dom";
 import { BiUpArrowAlt, BiDownArrowAlt, BiTrash, BiImageAdd, BiSave } from "react-icons/bi";
 import axiosInstance from "../helper/constants/axiosInstance";
+import { requestUploadUrl } from "../helper/uploadApi";
 import {
   prepareBannerImage,
   formatBytes,
@@ -12,7 +13,6 @@ import {
 import { getLinkUrlError, MAX_LINK_LENGTH } from "../helper/validation";
 
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
-const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 
 // Home page carousel banners (table "BannerGalleries", pageId = home page)
 const PAGE = "home";
@@ -107,12 +107,7 @@ const HomeBannerSection = () => {
   };
 
   const uploadToS3 = async (file) => {
-    const res = await fetch(`${baseURL}/enquiry/generateUrl`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fileName: file.name, fileType: file.type }),
-    });
-    const { uploadUrl, fileUrl } = await res.json();
+    const { uploadUrl, fileUrl } = await requestUploadUrl(file);
     if (!uploadUrl) throw new Error("Could not get upload URL");
 
     const put = await fetch(uploadUrl, {

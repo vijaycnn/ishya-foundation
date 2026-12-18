@@ -5,8 +5,8 @@ import ReactPaginate from "react-paginate";
 import { BiPencil, BiTrash } from "react-icons/bi";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import axiosInstance from "../../helper/constants/axiosInstance";
+import { requestUploadUrl } from "../../helper/uploadApi";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
-const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 import { FaVideo } from "react-icons/fa";
 import { getDownloadUrl } from "../../api";
 import { GALLERY_TYPE, GALLERY_TYPE_OPTIONS, getGalleryTypeLabel } from "../../constants/galleryType";
@@ -168,17 +168,7 @@ function Gallery() {
     getGalleries();
   };
 
-  const getUploadUrl = async (file) => {
-    const response = await fetch(`${baseURL}/enquiry/generateUrl`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fileName: file.name,
-        fileType: file.type,
-      }),
-    });
-    return response.json();
-  };
+  const getUploadUrl = (file) => requestUploadUrl(file);
 
   const formProcess = async () => {
     // console.log("fileObject >>", `${baseURL}/enquiry/upload-url`, uploadMediaFile);

@@ -43,11 +43,24 @@ const enquiryLimiter = rateLimit({
     legacyHeaders: false,
 });
 
+// Admin file links: counted per logged-in user (runs after auth.login), high enough for bulk work
+const adminFileLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 300,
+    keyGenerator: (req) => `user-${req.user.userId}`,
+    message: {
+        status: "error",
+        message: "Too many requests. Please try again later."
+    },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100* 1024 * 1024 } }); // 100MB limit
 
 router.post("/upload-url", [uploadLimiter, uploadValidation], generateUploadUrl);    //for Participants
-router.post("/generateUrl", generateUrl);         //for Galleries or home contents
-router.post("/download-url", getDownloadUrl);
+router.post("/generateUrl", [auth.login, adminFileLimiter], generateUrl);         //for Galleries or home contents
+router.post("/download-url", [auth.login, adminFileLimiter], getDownloadUrl);
 
 router.post("/validate", enquiryLimiter, function (request, response, next) {
     enquiryController.validateEnquiry(request, response, next)
