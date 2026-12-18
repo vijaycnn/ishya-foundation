@@ -52,7 +52,7 @@ const Donate = ({pageData}) => {
   };
 
   return (
-    <div>
+    <div className="donate-page">
       <PageHeader pageName="Donate Now" breadcrumb="Home/Donate" />
       <div className="donate-container">
 

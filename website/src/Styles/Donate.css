@@ -1,3 +1,13 @@
+/* Same heading font as the live site: it names Playfair Display but does not load it,
+   so its visitors see the browser's serif font. */
+.donate-page .page-header h1,
+.donate-page .donate-container h1,
+.donate-page .donate-container h2,
+.donate-page .donate-container h3,
+.donate-page .quote-overlay {
+  font-family: serif;
+}
+
 .donate-container {
   padding: 100px;
   background-color: #f7f7f7;
@@ -8,9 +18,11 @@
   margin-bottom: 40px;
 }
 
+/* The whole heading block (h1, h2, h3) comes from the admin Title editor */
 .donate-header h1 {
   font-size: 36px;
   font-weight: bold;
+  margin-bottom: 40px;
 }
 
 .green-text {
@@ -21,17 +33,12 @@
   color: purple;
 }
 
-.donate-subheading {
-  text-align: left;
-  margin-bottom: 40px;
-}
-
-.donate-subheading h2 {
+.donate-header h2 {
   font-size: 24px;
   font-weight: bold;
 }
 
-.donate-subheading h3 {
+.donate-header h3 {
   font-size: 28px;
   font-weight: bold;
 }
@@ -187,6 +194,8 @@
 .center-image img {
   width: 100%; /* Adjust the size of the image to be smaller */
   max-width: 800px; /* Optional, limits the maximum size of the image */
+  max-height: 600px; /* a portrait photo must not fill the whole screen */
+  object-fit: contain;
 }
 .donate-reminder {
   text-align: center;
@@ -205,11 +214,11 @@
     font-size: 28px;
   }
 
-  .donate-subheading h2 {
+  .donate-header h2 {
     font-size: 20px;
   }
 
-  .donate-subheading h3 {
+  .donate-header h3 {
     font-size: 22px;
   }
 
@@ -252,6 +261,32 @@
   }
 }
 
+/* Phones: more room for the text, and the quote scales with its image so it stays inside */
+@media screen and (max-width: 600px) {
+  .donate-container {
+    padding: 50px 20px;
+  }
+
+  .donate-reminder {
+    padding: 30px 0;
+  }
+
+  .quote-overlay {
+    width: 66%;
+    padding: 0;
+    font-size: calc((100vw - 40px) * 0.04); /* 24px on the full 600px image */
+  }
+
+  .quote-overlay p {
+    margin: 0;
+  }
+
+  .center-image {
+    margin-top: 60px;
+    padding: 0;
+  }
+}
+
 /* Mobile View (360px) */
 @media screen and (max-width: 360px) {
   .donate-container {
@@ -262,15 +297,15 @@
     font-size: 24px;
   }
 
-  .donate-subheading {
+  .donate-header {
     text-align: center;
   }
 
-  .donate-subheading h2 {
+  .donate-header h2 {
     font-size: 18px;
   }
 
-  .donate-subheading h3 {
+  .donate-header h3 {
     font-size: 20px;
   }
 
@@ -293,19 +328,8 @@
     margin-top: 20px;
   }
 
-  .right-image img {
-    width: 90%;
-  }
-
   .center-image img {
     width: 100%;
-  }
-  .quote-overlay p {
-    padding: 10px;
-    box-sizing: border-box;
-    font-weight: bold;
-    font-size: 10px;
-    width: 200px;
   }
 }
 /* Make the Dropdown Smaller */

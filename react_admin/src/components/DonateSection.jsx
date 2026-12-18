@@ -8,6 +8,16 @@ import axiosInstance from "../helper/constants/axiosInstance";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 
+// Website colours first (the green of "PENNY", light green, purple), then the editor's usual colours
+const TITLE_COLORS = [
+  "#bedb39", "#a6c769", "#6d3780",
+  "#000000", "#e60000", "#ff9900", "#ffff00", "#008a00", "#0066cc", "#9933ff",
+  "#ffffff", "#facccc", "#ffebcc", "#ffffcc", "#cce8cc", "#cce0f5", "#ebd6ff",
+  "#bbbbbb", "#f06666", "#ffc266", "#ffff66", "#66b966", "#66a3e0", "#c285ff",
+  "#888888", "#a10000", "#b26b00", "#b2b200", "#006100", "#0047b2", "#6b24b2",
+  "#444444", "#5c0000", "#663d00", "#666600", "#003700", "#002966", "#3d1466",
+];
+
 const DonateSection = ({ data, onChange }) => {
 
   const navigate = useNavigate();
@@ -359,7 +369,7 @@ const DonateSection = ({ data, onChange }) => {
                   toolbar: [
                     [{ header: [1, 2, 3, false] }],
                     ["bold", "italic", "underline", "strike"],
-                    [{ color: [] }, { background: [] }],
+                    [{ color: TITLE_COLORS }, { background: [] }],
                     [{ list: "ordered" }, { list: "bullet" }],
                     [{ align: [] }],
                     ["link"],
