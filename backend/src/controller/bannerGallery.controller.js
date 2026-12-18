@@ -1,5 +1,6 @@
 const responder = require('../utils/responder');
 const bannerGalleryService = require('../services/bannerGallery.service');
+const { parseLinkUrl } = require('../utils/linkUrl');
 // const moment = require('moment');
 const { S3Client,  GetObjectCommand, HeadObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
@@ -103,6 +104,10 @@ let BannerGalleryController = {
             if (!type || !fileUrl) {
                 return responder.sendResponse(response, 200, 'error', '', 'Missing Required!');
             }
+            const link = parseLinkUrl(request.body.linkUrl);
+            if (link.error) {
+                return responder.sendResponse(response, 200, 'error', '', link.error);
+            }
             if (await bannerGalleryService.countPageBanners(pageId) >= MAX_BANNERS_PER_PAGE) {
                 return responder.sendResponse(response, 200, 'error', '', `You can add up to ${MAX_BANNERS_PER_PAGE} banners. Delete one to add another.`);
             }
@@ -116,6 +121,7 @@ let BannerGalleryController = {
                 fileUrl,
                 title: (request.body.title || '').trim().slice(0, 155),
                 description: (request.body.description || '').trim().slice(0, 155),
+                linkUrl: link.value,
                 createdBy: request.user.userId,
             });
             const data = await withViewUrl(created.get({ plain: true }));
@@ -142,6 +148,14 @@ let BannerGalleryController = {
                 updatedBy: request.user.userId,
                 updatedAt: new Date(),
             };
+            // Not sent = keep the current link; blank = remove it
+            if (request.body.linkUrl !== undefined) {
+                const link = parseLinkUrl(request.body.linkUrl);
+                if (link.error) {
+                    return responder.sendResponse(response, 200, 'error', '', link.error);
+                }
+                data.linkUrl = link.value;
+            }
             // Image replacement is optional
             const fileUrl = (request.body.fileUrl || '').trim();
             if (fileUrl && fileUrl !== existing.fileUrl) {

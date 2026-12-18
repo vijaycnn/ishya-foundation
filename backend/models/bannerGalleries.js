@@ -40,6 +40,11 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: true,     
       type: DataTypes.STRING,
     },
+    // Optional link opened when the banner is clicked (home page carousel)
+    linkUrl: {
+      allowNull: true,
+      type: DataTypes.STRING(500),
+    },
     status:{
       type:DataTypes.INTEGER,
       defaultValue:1

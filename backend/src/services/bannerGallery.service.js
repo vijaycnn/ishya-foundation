@@ -127,7 +127,7 @@ let BannerGalleryDataProvider = {
     const where = { pageId, isdeleted: 0 };
     if (activeOnly) where.status = 1;
     return conn.BannerGalleries.findAll({
-      attributes: ['id', 'pageId', 'type', 'fileUrl', 'title', 'description', 'status', 'sortOrder', 'createdAt'],
+      attributes: ['id', 'pageId', 'type', 'fileUrl', 'title', 'description', 'linkUrl', 'status', 'sortOrder', 'createdAt'],
       where,
       order: [['sortOrder', 'ASC'], ['id', 'ASC']],
       raw: true,

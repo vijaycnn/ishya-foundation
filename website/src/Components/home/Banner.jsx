@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { A11y, Autoplay, Keyboard, Navigation, Pagination } from "swiper/modules";
+import { isExternalLink, toSafeHref } from "@/lib/siteLink";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
@@ -13,7 +14,10 @@ const isImage = (banner) =>
   banner?.fileViewUrl && (banner.type || "").toLowerCase().includes("image");
 
 function BannerImage({ banner, index }) {
-  return (
+  // Blank or invalid link -> "" -> plain image
+  const href = toSafeHref(banner.linkUrl);
+
+  const image = (
     <Image
       src={banner.fileViewUrl}
       alt={banner.title?.trim() || "Ishya Foundation"}
@@ -25,7 +29,21 @@ function BannerImage({ banner, index }) {
       fetchPriority={index === 0 ? "high" : "auto"}
       // S3 links are presigned and change on every request
       unoptimized
+      // Native image dragging would block swiping on a linked banner
+      draggable={href ? false : undefined}
     />
+  );
+
+  if (!href) return image;
+
+  return isExternalLink(href) ? (
+    <a className="home-banner-link" href={href} target="_blank" rel="noopener noreferrer" draggable={false}>
+      {image}
+    </a>
+  ) : (
+    <Link className="home-banner-link" href={href} draggable={false}>
+      {image}
+    </Link>
   );
 }
 

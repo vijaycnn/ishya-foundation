@@ -9,6 +9,7 @@ import {
   BANNER_IMAGE_TYPES,
   MAX_INPUT_BYTES,
 } from "../helper/imageCompress";
+import { getLinkUrlError, MAX_LINK_LENGTH } from "../helper/validation";
 
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
 const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
@@ -24,6 +25,7 @@ const HomeBannerSection = () => {
 
   const [banners, setBanners] = useState([]);
   const [titles, setTitles] = useState({}); // edited titles by banner id
+  const [links, setLinks] = useState({}); // edited links by banner id
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState(null); // row currently saving
   const [error, setError] = useState("");
@@ -33,6 +35,7 @@ const HomeBannerSection = () => {
   const [newFile, setNewFile] = useState(null);
   const [newPreview, setNewPreview] = useState("");
   const [newTitle, setNewTitle] = useState("");
+  const [newLink, setNewLink] = useState("");
   const [fileInfo, setFileInfo] = useState("");
   const [fileError, setFileError] = useState("");
   const [preparing, setPreparing] = useState(false);
@@ -68,6 +71,7 @@ const HomeBannerSection = () => {
         const list = res.data.data || [];
         setBanners(list);
         setTitles(Object.fromEntries(list.map((b) => [b.id, b.title || ""])));
+        setLinks(Object.fromEntries(list.map((b) => [b.id, b.linkUrl || ""])));
       } else {
         setError(res.data.message);
       }
@@ -124,6 +128,7 @@ const HomeBannerSection = () => {
     setNewFile(null);
     setNewPreview("");
     setNewTitle("");
+    setNewLink("");
     setFileInfo("");
     setFileError("");
     if (addInputRef.current) addInputRef.current.value = "";
@@ -152,6 +157,7 @@ const HomeBannerSection = () => {
       setFileError("Please select an image.");
       return;
     }
+    if (newLinkError) return; // shown under the field
     setAdding(true);
     setError("");
     try {
@@ -160,6 +166,7 @@ const HomeBannerSection = () => {
         type: newFile.type,
         fileUrl,
         title: newTitle,
+        linkUrl: newLink.trim(),
       });
       if (res.data.status === "success") {
         resetAddForm();
@@ -206,21 +213,24 @@ const HomeBannerSection = () => {
     }
   };
 
-  const handleSaveTitle = async (banner) => {
+  const handleSaveDetails = async (banner) => {
+    if (getLinkUrlError(links[banner.id])) return; // shown under the field
     setBusyId(banner.id);
     try {
       const res = await axiosInstance.post(`${API}/update`, {
         bannerId: banner.id,
         title: titles[banner.id] ?? "",
+        linkUrl: (links[banner.id] ?? "").trim(),
       });
       if (res.data.status === "success") {
+        setLinks((prev) => ({ ...prev, [banner.id]: res.data.data.linkUrl || "" }));
         setBanners((prev) => prev.map((b) => (b.id === banner.id ? res.data.data : b)));
         showSuccess(res.data.message);
       } else {
         setError(res.data.message);
       }
     } catch (err) {
-      handleApiError(err, "Unable to save title");
+      handleApiError(err, "Unable to save banner");
     } finally {
       setBusyId(null);
     }
@@ -282,6 +292,7 @@ const HomeBannerSection = () => {
   };
 
   const activeCount = banners.filter((b) => b.status == 1).length;
+  const newLinkError = getLinkUrlError(newLink);
   const limitReached = banners.length >= MAX_BANNERS;
   const busy = adding || preparing || busyId !== null;
 
@@ -344,6 +355,25 @@ const HomeBannerSection = () => {
                   disabled={busy}
                 />
               </Form.Group>
+              <Form.Group className="mt-2">
+                <Form.Label className="fw-medium">Link URL</Form.Label>
+                <Form.Control
+                  type="text"
+                  maxLength={MAX_LINK_LENGTH}
+                  value={newLink}
+                  placeholder="https://example.com or /donate (optional)"
+                  onChange={(e) => setNewLink(e.target.value)}
+                  isInvalid={!!newLinkError}
+                  disabled={busy}
+                />
+                {newLinkError ? (
+                  <small className="text-danger d-block mt-1">⚠️ {newLinkError}</small>
+                ) : (
+                  <small className="text-muted d-block mt-1">
+                    Opens when the banner is clicked. Leave blank for no link.
+                  </small>
+                )}
+              </Form.Group>
             </div>
             <div className="col-md-4 text-center">
               {newPreview && (
@@ -351,7 +381,7 @@ const HomeBannerSection = () => {
               )}
             </div>
             <div className="col-md-3 text-end align-self-end">
-              <Button variant="primary" onClick={handleAdd} disabled={!newFile || busy || limitReached}>
+              <Button variant="primary" onClick={handleAdd} disabled={!newFile || !!newLinkError || busy || limitReached}>
                 {adding ? "Uploading…" : "Add Banner"}
               </Button>
             </div>
@@ -379,7 +409,7 @@ const HomeBannerSection = () => {
                 <tr>
                   <th style={{ width: 70 }}>Order</th>
                   <th style={{ width: 180 }}>Image</th>
-                  <th>Title / Alt text</th>
+                  <th>Title / Alt text &amp; Link URL</th>
                   <th style={{ width: 130 }}>Status</th>
                   <th style={{ width: 150 }} className="text-end">Action</th>
                 </tr>
@@ -388,6 +418,8 @@ const HomeBannerSection = () => {
                 {banners.map((banner, index) => {
                   const rowBusy = busyId === banner.id;
                   const titleChanged = (titles[banner.id] ?? "") !== (banner.title || "");
+                  const linkChanged = (links[banner.id] ?? "").trim() !== (banner.linkUrl || "");
+                  const linkError = getLinkUrlError(links[banner.id]);
                   return (
                     <tr key={banner.id} style={{ opacity: banner.status == 1 ? 1 : 0.6 }}>
                       <td>
@@ -428,17 +460,33 @@ const HomeBannerSection = () => {
                       </td>
                       <td>
                         <div className="d-flex gap-2">
-                          <Form.Control
-                            size="sm"
-                            type="text"
-                            maxLength={155}
-                            value={titles[banner.id] ?? ""}
-                            placeholder="Optional"
-                            onChange={(e) => setTitles((prev) => ({ ...prev, [banner.id]: e.target.value }))}
-                            disabled={rowBusy}
-                          />
-                          {titleChanged && (
-                            <Button size="sm" variant="outline-primary" title="Save title" onClick={() => handleSaveTitle(banner)} disabled={rowBusy}>
+                          <div className="flex-grow-1">
+                            <Form.Control
+                              size="sm"
+                              type="text"
+                              maxLength={155}
+                              value={titles[banner.id] ?? ""}
+                              placeholder="Title (optional)"
+                              aria-label="Title / Alt text"
+                              onChange={(e) => setTitles((prev) => ({ ...prev, [banner.id]: e.target.value }))}
+                              disabled={rowBusy}
+                            />
+                            <Form.Control
+                              className="mt-2"
+                              size="sm"
+                              type="text"
+                              maxLength={MAX_LINK_LENGTH}
+                              value={links[banner.id] ?? ""}
+                              placeholder="Link: https://example.com or /donate (optional)"
+                              aria-label="Link URL"
+                              onChange={(e) => setLinks((prev) => ({ ...prev, [banner.id]: e.target.value }))}
+                              isInvalid={!!linkError}
+                              disabled={rowBusy}
+                            />
+                            {linkError && <small className="text-danger d-block mt-1">⚠️ {linkError}</small>}
+                          </div>
+                          {(titleChanged || linkChanged) && (
+                            <Button size="sm" variant="outline-primary" className="align-self-start" title="Save title and link" onClick={() => handleSaveDetails(banner)} disabled={rowBusy || !!linkError}>
                               <BiSave />
                             </Button>
                           )}

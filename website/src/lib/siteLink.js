@@ -25,3 +25,21 @@ export const openSiteLink = (link, router) => {
     router.push(href);
   }
 };
+
+// Strict check for optional links (home banners): returns the link when it is a full http(s)
+// URL or a "/page" of this site, otherwise "" so the caller can render without a link.
+// Same rules as backend/src/utils/linkUrl.js.
+export const toSafeHref = (link) => {
+  const value = typeof link === "string" ? link.trim() : "";
+  if (!value || /[\s<>"\\]/.test(value)) return "";
+  try {
+    decodeURI(value); // throws on broken escapes such as "/%zz"
+    if (value.startsWith("/")) {
+      return value.startsWith("//") || /[[\]]/.test(value) ? "" : value;
+    }
+    if (!/^https?:\/\/[^/]/i.test(value)) return "";
+    return /^[^.]+(\.[^.]+)+$/.test(new URL(value).hostname) ? value : "";
+  } catch {
+    return "";
+  }
+};
