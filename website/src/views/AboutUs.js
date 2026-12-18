@@ -4,6 +4,7 @@ import media from "@/lib/media";
 import React, { useState, useEffect } from "react";
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
+import FooterImage from "../Components/FooterImage";
 import FooterCreative from "../Images/FooterCreative.png";
 import "../Styles/AboutUs.css";
 import OurValues from "../Components/OurValues";
@@ -84,13 +85,7 @@ const AboutUs = ({ aboutData }) => {
       <OurValues features={features} />
       <TeamMessage founderInfo={founderInfo} />
       <OurTeamGallery teams={teams} />
-      <div className="footer-creative-container">
-        <img
-          src={media(FooterCreative)}
-          alt="FooterCreative"
-          className="footer-creative"
-        />
-      </div>
+      <FooterImage image={aboutData.FooterImage} fallback={media(FooterCreative)} />
       {/* <Footer /> */}
     </div>
   );

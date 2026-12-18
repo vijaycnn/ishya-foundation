@@ -12,6 +12,7 @@ import FeatureSection from "../components/FeatureSection";
 import ValueSection from "../components/ValueSection";
 import FounderSection from "../components/FounderSection";
 import TeamSection from "../components/TeamSection";
+import FooterImageSection from "../components/FooterImageSection";
 
 const AboutPage = () => {
 
@@ -239,6 +240,18 @@ const AboutPage = () => {
           </Accordion.Body>
         </Accordion.Item>
 
+        <Accordion.Item eventKey="5">
+          <Accordion.Header>
+            Section 6 - Footer Image
+          </Accordion.Header>
+
+          <Accordion.Body>
+            <FooterImageSection
+              page="about"
+              emptyNote="The website shows the built-in default image until you upload one."
+            />
+          </Accordion.Body>
+        </Accordion.Item>
 
       </Accordion> 
 

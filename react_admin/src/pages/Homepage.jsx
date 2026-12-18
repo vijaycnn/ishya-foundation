@@ -14,6 +14,7 @@ import TestimonialSection from "../components/TestimonialSection";
 import VideoSection from "../components/VideoSection";
 import ZigZagSection from "../components/ZigZagSection";
 import FeatureSection from "../components/FeatureSection";
+import FooterImageSection from "../components/FooterImageSection";
 
 
 const HomePage = () => {
@@ -314,6 +315,16 @@ const HomePage = () => {
                 handleSectionChange("feature", value)
               }
             />
+          </Accordion.Body>
+        </Accordion.Item>
+
+        <Accordion.Item eventKey="8">
+          <Accordion.Header>
+            Section 9 - Footer Image
+          </Accordion.Header>
+
+          <Accordion.Body>
+            <FooterImageSection page="home" />
           </Accordion.Body>
         </Accordion.Item>
 

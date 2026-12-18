@@ -5,6 +5,7 @@ const programService = require('../services/program.service');
 const testimonialService = require('../services/mentor.service');
 const partnerService = require('../services/partner.service');
 const bannerGalleryController = require('./bannerGallery.controller');
+const { getWebsiteFooterImage } = require('./pageFooterImage.controller');
 const moment = require('moment');
 
 const { S3Client,  GetObjectCommand } = require("@aws-sdk/client-s3");
@@ -184,6 +185,9 @@ let PageController = {
                     if (type === 'home') {
                         row.HomeBanners = await bannerGalleryController.getActivePageBanners(row.id);
                     }
+
+                    // Image above the footer
+                    row.FooterImage = await getWebsiteFooterImage(row);
 
                     row.projects = programDataWithSignedUrls;
                     row.testimonials = testimomialDataWithSignedUrls;

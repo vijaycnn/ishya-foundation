@@ -10,6 +10,7 @@ import Projects from "@/Components/home/Projects";
 import Partners from "@/Components/home/Partners";
 import ZigZagSection from "@/Components/home/ZigZagSection";
 import FeatureSection from "@/Components/home/FeatureSection";
+import FooterImage from "@/Components/FooterImage";
 import FloatingWhatsAppButton from "@/Components/FloatingWhatsappButton";
 
 export default async function HomePage() {
@@ -71,6 +72,7 @@ export default async function HomePage() {
         <ZigZagSection homeData={homeData} data={homeData.PageZigZags} />
         <Partners data={homeData.partners} />
         <FeatureSection data={homeData.PageFeatures} />
+        <FooterImage image={homeData.FooterImage} />
       </div>
     </main>
   );
