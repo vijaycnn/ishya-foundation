@@ -120,3 +120,112 @@ export async function prepareBannerImage(file) {
     "This image cannot be compressed below 5 MB without visible quality loss. Please upload a smaller image."
   );
 }
+
+// ---------------------------------------------------------------------
+// Common image preparation for upload forms (first used by Programs).
+//
+//  - Above 20 MB: rejected.
+//  - Less than 1 MB: uploaded exactly as selected.
+//  - 1 MB to 20 MB: re-encoded at high quality. Quality is lowered only as far
+//    as needed to get within 3 MB, never below the last value in `qualities`.
+//  - Never uploads more than 3 MB: rejected with a message instead.
+//  - GIF / SVG are never re-encoded: they are uploaded as is up to 3 MB.
+//
+// To use it for another feature: <ImageUploadField /> for the input + preview and
+// uploadImage() (helper/uploadImage.js) on save. Different limits can be passed as `rules`.
+// ---------------------------------------------------------------------
+
+const MB = 1024 * 1024;
+
+export const IMAGE_RULES = {
+  maxInputBytes: 20 * MB,
+  compressFromBytes: 1 * MB,
+  maxUploadBytes: 3 * MB,
+  dimensions: [2560, 2048, 1920], // longest side in px, tried in this order
+  qualities: [0.92, 0.88, 0.84, 0.8],
+};
+
+// TIFF is not listed: browsers (admin preview and website visitors) cannot display it.
+export const IMAGE_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/svg+xml",
+  "image/bmp",
+];
+
+/**
+ * Validates and, when needed, compresses an image selected by the user.
+ * Returns { file, compressed, originalSize } or throws an Error with a
+ * user-facing message.
+ */
+export async function prepareImage(file, rules = IMAGE_RULES) {
+  if (!file) throw new Error("Please select an image.");
+
+  if (!IMAGE_TYPES.includes(file.type)) {
+    throw new Error("Only JPG, PNG, WEBP, GIF, SVG and BMP images are allowed.");
+  }
+  if (file.size > rules.maxInputBytes) {
+    throw new Error(
+      `Image is too huge (${formatBytes(file.size)}). Maximum allowed size is ${rules.maxInputBytes / MB} MB.`
+    );
+  }
+
+  const img = await loadImage(file); // also rejects damaged files
+  const original = { file, compressed: false, originalSize: file.size };
+  const fits = file.size <= rules.maxUploadBytes;
+
+  if (file.size < rules.compressFromBytes) return original;
+
+  if (NOT_COMPRESSIBLE.includes(file.type)) {
+    if (fits) return original;
+    throw new Error(
+      `Image is too huge (${formatBytes(file.size)}). GIF and SVG files cannot be compressed, so they must be ${rules.maxUploadBytes / MB} MB or less.`
+    );
+  }
+
+  const longest = Math.max(img.naturalWidth, img.naturalHeight);
+  // Never enlarge; skip repeated sizes for images smaller than the limits
+  const sizes = [...new Set(rules.dimensions.map((d) => Math.min(d, longest)))];
+
+  for (const size of sizes) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round((img.naturalWidth * size) / longest));
+    canvas.height = Math.max(1, Math.round((img.naturalHeight * size) / longest));
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    for (const quality of rules.qualities) {
+      let blob = await canvasToBlob(canvas, "image/webp", quality);
+      if (blob?.type !== "image/webp") {
+        // Browser cannot write WebP: use JPEG, with white instead of black behind transparency
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = "source-over";
+        blob = await canvasToBlob(canvas, "image/jpeg", quality);
+      }
+      if (!blob || blob.size > rules.maxUploadBytes) continue;
+
+      // Already well compressed: re-encoding would only lose quality
+      if (fits && blob.size >= file.size) return original;
+
+      return {
+        file: new File([blob], renameFile(file.name, blob.type), {
+          type: blob.type,
+          lastModified: Date.now(),
+        }),
+        compressed: true,
+        originalSize: file.size,
+      };
+    }
+  }
+
+  if (fits) return original;
+  throw new Error(
+    `Image is too huge. It cannot be reduced to ${rules.maxUploadBytes / MB} MB without losing quality. Please upload a smaller image.`
+  );
+}

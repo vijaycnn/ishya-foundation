@@ -23,9 +23,11 @@ const TheImpact = ({ heading, subheading, points, image }) => {
         </ul> */}
 
       </div>
-      <div className="image-container">
-        <img src={media(image)} alt="Impact"loading="lazy" />
-      </div>
+      {image && (
+        <div className="image-container">
+          <img src={media(image)} alt="Impact"loading="lazy" />
+        </div>
+      )}
     </div>
   );
 };

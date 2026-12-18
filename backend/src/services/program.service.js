@@ -23,9 +23,18 @@ let DataProvider = {
       let columns = ["id", "name", "title", "shortDesc", "fileUrl"];  
       let filter = { status: 1 };
       let limit;
+      // Our Programs page: same order as the website tabs, then the program's own order no.
+      let orderBy = [
+        [conn.ProgramTypes, 'orderNo', 'ASC NULLS LAST'],
+        [conn.ProgramTypes, 'name', 'ASC'],
+        ['orderNo', 'ASC NULLS LAST'],
+        ['id', 'DESC']
+      ];
       if(showRecord){
+        // Home page: the 4 newest programs marked "Show on HomePage"
         filter = {...filter, showRecord : 1 }
-        limit = 4; // home page shows at most 4 programs
+        limit = 4;
+        orderBy = [['createdAt', 'DESC NULLS LAST'], ['id', 'DESC']];
       }
       await conn.Programs.findAll({
         attributes:columns,
@@ -38,7 +47,7 @@ let DataProvider = {
                 required: true,
             }
         ],
-        order: [ ['id', 'DESC']],
+        order: orderBy,
         raw: true,
         // logging:console.log
       })
@@ -81,7 +90,8 @@ let DataProvider = {
                         ["id", "ASC"]
                     ]
                 }
-            ]
+            ],
+            order: [[conn.ProgramNeeds, "id", "ASC"]]
     });
     if (!program) {
         return null;
@@ -95,7 +105,7 @@ let DataProvider = {
     return new Promise(async function (resolve, reject) {
       // console.log('search', search);
       let filter = {  };
-      let columns = ["id", "name", "title", "shortDesc", "fileUrl", "remarks", "showRecord", "status", "createdAt"];
+      let columns = ["id", "name", "title", "shortDesc", "fileUrl", "orderNo", "remarks", "showRecord", "status", "createdAt"];
       if(!all){
         columns = ["id", "name", "title", "shortDesc", "fileUrl", "remarks"];
         filter = {...filter, status:1}
@@ -282,7 +292,8 @@ let DataProvider = {
                         ["id", "ASC"]
                     ]
                 }
-            ]
+            ],
+            order: [[conn.ProgramNeeds, "id", "ASC"]]
     });
     if (!program) {
         return null;
@@ -433,7 +444,8 @@ let DataProvider = {
                             title: need.title || "",
                             fileUrl: need.fileUrl || "",
                             remarks: need.remarks || "",
-                            status: 1
+                            status: 1,
+                            createdBy: body.userId
                         },
                         {
                             transaction
@@ -465,6 +477,63 @@ let DataProvider = {
         }
     },
   
+  // Saves only the given Program columns. Returns false when there is no such active program.
+  updateProgramFields: async (programId, fields) => {
+    const [count] = await conn.Programs.update(fields, {
+        where: { id: programId, status: 1 },
+    });
+    return count > 0;
+  },
+
+  // Saves the "Program Needs" section: updates / adds the given needs and removes the ones
+  // taken out of the form. Returns false when there is no such active program.
+  saveProgramNeeds: async (programId, needs, userId) => {
+    return conn.sequelize.transaction(async (transaction) => {
+        // Row lock: two saves of the same program cannot add the same needs twice
+        const program = await conn.Programs.findOne({
+            attributes: ["id"],
+            where: { id: programId, status: 1 },
+            lock: transaction.LOCK.UPDATE,
+            transaction
+        });
+        if (!program) {
+            return false;
+        }
+
+        const existing = await conn.ProgramNeeds.findAll({
+            attributes: ["id"],
+            where: { programId, status: 1 },
+            transaction
+        });
+        const existingIds = existing.map((need) => Number(need.id));
+        const keptIds = needs.map((need) => Number(need.id)).filter((id) => existingIds.includes(id));
+        const removedIds = existingIds.filter((id) => !keptIds.includes(id));
+
+        if (removedIds.length > 0) {
+            await conn.ProgramNeeds.destroy({
+                where: { programId, id: { [conn.Sequelize.Op.in]: removedIds } },
+                transaction
+            });
+        }
+
+        for (const need of needs) {
+            const fields = { title: need.title, fileUrl: need.fileUrl, remarks: need.remarks };
+            if (keptIds.includes(Number(need.id))) {
+                await conn.ProgramNeeds.update(
+                    { ...fields, updatedBy: userId },
+                    { where: { id: Number(need.id), programId }, transaction }
+                );
+            } else {
+                await conn.ProgramNeeds.create(
+                    { ...fields, programId, status: 1, createdBy: userId },
+                    { transaction }
+                );
+            }
+        }
+        return true;
+    });
+  },
+
   //Use this service to edit purpose
   changeProgramStatus: async (body, programId) => {
     return new Promise(function (resolve, reject) {

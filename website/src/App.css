@@ -26,6 +26,12 @@ h6 {
 .ql-align-right {
   text-align: right;
 }
+/* The admin text editor saves bullet points as <ol><li data-list="bullet">, which browsers
+   show as numbers. Show bullets, and do not count them in a numbered list of the same block. */
+li[data-list="bullet"] {
+  list-style-type: disc;
+  counter-increment: list-item 0;
+}
 
 .App-logo {
   height: 40vmin;

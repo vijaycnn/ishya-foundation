@@ -41,6 +41,14 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: true,
       type: DataTypes.STRING
     },
+    pageFileUrl: {
+      allowNull: true,
+      type: DataTypes.TEXT
+    },
+    orderNo: {
+      allowNull: true,
+      type: DataTypes.INTEGER
+    },
     impactHeading: {
       allowNull: true,
       type: DataTypes.STRING

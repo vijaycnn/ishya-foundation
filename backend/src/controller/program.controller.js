@@ -6,6 +6,7 @@ const contactService = require('../services/contactus.service');
 const slideContextService = require('../services/slideContext.service');
 const programService = require('../services/program.service');
 const moment = require('moment');
+const { parseSection, SECTION_LABEL } = require('../validation/program.validate');
 
 const { S3Client,  GetObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
@@ -129,6 +130,7 @@ let ProgramController = {
             }
 
             data.fileViewUrl = data.fileUrl ? await ProgramController.generateSignedUrl(data.fileUrl) : "";
+            data.pageFileViewUrl = data.pageFileUrl ? await ProgramController.generateSignedUrl(data.pageFileUrl) : "";
             data.impactFileViewUrl = data.impactFileUrl ? await ProgramController.generateSignedUrl(data.impactFileUrl) : "";
             data.joinFileViewUrl = data.joinFileUrl ? await ProgramController.generateSignedUrl(data.joinFileUrl) : "";
             data.ProgramNeeds =
@@ -243,7 +245,11 @@ let ProgramController = {
                 return responder.sendResponse(response,200,"error",'',"Program title is required.");
             }
             if (!body.shortDesc || !body.shortDesc.trim()) {
-                return responder.sendResponse(response,200,"error",'',"Program title is required.");
+                return responder.sendResponse(response,200,"error",'',"Short Description is required.");
+            }
+            const basic = parseSection.basic(body);
+            if (basic.error) {
+                return responder.sendResponse(response,200,"error",'',basic.error);
             }
 
             const programNeeds = Array.isArray(body.programNeeds)
@@ -282,6 +288,8 @@ let ProgramController = {
                     : '',
                 remarks: body.remarks || '',
                 fileUrl: body.fileUrl || '',
+                pageFileUrl: basic.fields.pageFileUrl,
+                orderNo: basic.fields.orderNo,
 
                 impactHeading: body.impactHeading
                     ? body.impactHeading.trim()
@@ -317,7 +325,7 @@ let ProgramController = {
 
             const now = new Date();
             const needsData = programNeeds.map((need) => ({
-                title: need.title.trim() || '',
+                title: need.title ? need.title.trim() : '',
                 fileUrl: need.fileUrl || '',
                 remarks: need.remarks || '',
                 createdBy: userId,
@@ -351,6 +359,7 @@ let ProgramController = {
             }
 
             data.fileViewUrl = data.fileUrl ? await ProgramController.generateSignedUrl(data.fileUrl) : "";
+            data.pageFileViewUrl = data.pageFileUrl ? await ProgramController.generateSignedUrl(data.pageFileUrl) : "";
             data.impactFileViewUrl = data.impactFileUrl ? await ProgramController.generateSignedUrl(data.impactFileUrl) : "";
             data.joinFileViewUrl = data.joinFileUrl ? await ProgramController.generateSignedUrl(data.joinFileUrl) : "";
             data.ProgramNeeds =
@@ -414,13 +423,48 @@ let ProgramController = {
                 return responder.sendResponse(response, 200, "error", '', "Program Already Exist");
             }
 
-            const result = await programService.updateProgram(body);
+            const result = await programService.updateProgram({ ...body, userId: request.user.userId });
 
             return response.status(200).json({ status: "success",message:"Program updated successfully.",data: result});
 
         } catch (error) {
             console.error("updateProgram Error:",error);
 
+            return next(error);
+        }
+    },
+    // Saves one section of the program form, leaving every other section as it is
+    updateProgramSection: async (request, response, next) => {
+        try {
+            const body = request.body;
+            const userId = request.user.userId;
+            const programId = parseInt(body.id);
+            const section = body.section;
+
+            if (!(programId > 0)) {
+                return responder.sendResponse(response, 200, "error", '', "Invalid Program ID.");
+            }
+            if (!Object.keys(parseSection).includes(section)) {
+                return responder.sendResponse(response, 200, "error", '', "Invalid program section.");
+            }
+
+            const { error, fields, needs } = parseSection[section](body);
+            if (error) {
+                return responder.sendResponse(response, 200, "error", '', error);
+            }
+            if (section === 'basic' && await programService.checkExistProgram(fields.name, fields.title, programId)) {
+                return responder.sendResponse(response, 200, "error", '', "Program Already Exist");
+            }
+
+            const saved = section === 'needs'
+                ? await programService.saveProgramNeeds(programId, needs, userId)
+                : await programService.updateProgramFields(programId, { ...fields, updatedBy: userId });
+            if (!saved) {
+                return responder.sendResponse(response, 200, "error", '', "Program not found or it is In-active.");
+            }
+            return responder.sendResponse(response, 200, "success", { id: programId }, `${SECTION_LABEL[section]} saved successfully.`);
+        } catch (error) {
+            console.error("updateProgramSection Error:", error);
             return next(error);
         }
     },

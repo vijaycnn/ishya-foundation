@@ -39,6 +39,10 @@ router.get("/getById/:programId", [auth.login], function (request, response, nex
 router.post("/update", [auth.login], function (request, response, next) {
     programController.updateProgram(request, response, next)
 });
+// Add / Edit Program form: saves one section (basic | needs | impact | join) at a time
+router.post("/updateSection", [auth.login], function (request, response, next) {
+    programController.updateProgramSection(request, response, next)
+});
 router.post("/changeStatus", [auth.login], function (request, response, next) {
     programController.changeProgramStatus(request, response, next)
 });

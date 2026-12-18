@@ -172,6 +172,7 @@ function Program() {
               <th>Type</th>
               <th>Name</th>
               <th>Title</th>
+              <th>Order No.</th>
               <th>Show On <br/>HomePage</th>
               {/* <th>Description</th> */}
               <th>Status</th>
@@ -197,6 +198,7 @@ function Program() {
                     <td>{item?.ProgramType?.name}</td>
                     <td>{item.name}</td>
                     <td>{item.title}</td>
+                    <td>{item.orderNo ?? "-"}</td>
                     <td>
                         {item.showRecord == 1 ? (
                             <>
