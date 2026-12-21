@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Form, Spinner } from "react-bootstrap";
 import { prepareImage, formatBytes, IMAGE_RULES, IMAGE_TYPES } from "../helper/imageCompress";
 
@@ -11,6 +11,7 @@ const MB = 1024 * 1024;
  *  viewUrl       image already saved, shown until a new one is selected
  *  onFileChange  (file | null) => void
  *  onBusyChange  (true | false) => void, while the image is being compressed
+ *  rules         size limits, see IMAGE_RULES
  */
 const ImageUploadField = ({
   label,
@@ -21,6 +22,7 @@ const ImageUploadField = ({
   onFileChange,
   onBusyChange,
   disabled = false,
+  rules = IMAGE_RULES,
 }) => {
   const [preview, setPreview] = useState("");
   const [preparing, setPreparing] = useState(false);
@@ -37,6 +39,15 @@ const ImageUploadField = ({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
+  // Set to false when the form is closed, so a late result is not given to the next form
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const handleChange = async (e) => {
     const input = e.target;
     const picked = input.files?.[0];
@@ -47,7 +58,8 @@ const ImageUploadField = ({
     setPreparing(true);
     onBusyChange?.(true);
     try {
-      const { file: ready, compressed, originalSize } = await prepareImage(picked);
+      const { file: ready, compressed, originalSize } = await prepareImage(picked, rules);
+      if (!mounted.current) return;
       onFileChange(ready);
       setInfo(
         compressed
@@ -55,6 +67,7 @@ const ImageUploadField = ({
           : `Size: ${formatBytes(ready.size)}`
       );
     } catch (err) {
+      if (!mounted.current) return;
       onFileChange(null);
       input.value = "";
       setError(err.message);
@@ -70,7 +83,7 @@ const ImageUploadField = ({
     <Form.Group className="mb-4">
       <Form.Label className="fw-medium">
         {label}
-        <small className="ms-1">(Max. {IMAGE_RULES.maxInputBytes / MB} MB)</small>
+        <small className="ms-1">(Max. {rules.maxInputBytes / MB} MB)</small>
         {required && <span className="text-danger">*</span>}
       </Form.Label>
 

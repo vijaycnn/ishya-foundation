@@ -143,6 +143,14 @@ export const IMAGE_RULES = {
   maxUploadBytes: 3 * MB,
   dimensions: [2560, 2048, 1920], // longest side in px, tried in this order
   qualities: [0.92, 0.88, 0.84, 0.8],
+  tooBigText: "Image is too huge",
+};
+
+// Gallery: same process, but up to 5 MB after compression
+export const GALLERY_IMAGE_RULES = {
+  ...IMAGE_RULES,
+  maxUploadBytes: 5 * MB,
+  tooBigText: "Heavy image size",
 };
 
 // TIFF is not listed: browsers (admin preview and website visitors) cannot display it.
@@ -169,7 +177,7 @@ export async function prepareImage(file, rules = IMAGE_RULES) {
   }
   if (file.size > rules.maxInputBytes) {
     throw new Error(
-      `Image is too huge (${formatBytes(file.size)}). Maximum allowed size is ${rules.maxInputBytes / MB} MB.`
+      `${rules.tooBigText} (${formatBytes(file.size)}). Maximum allowed size is ${rules.maxInputBytes / MB} MB.`
     );
   }
 
@@ -182,7 +190,7 @@ export async function prepareImage(file, rules = IMAGE_RULES) {
   if (NOT_COMPRESSIBLE.includes(file.type)) {
     if (fits) return original;
     throw new Error(
-      `Image is too huge (${formatBytes(file.size)}). GIF and SVG files cannot be compressed, so they must be ${rules.maxUploadBytes / MB} MB or less.`
+      `${rules.tooBigText} (${formatBytes(file.size)}). GIF and SVG files cannot be compressed, so they must be ${rules.maxUploadBytes / MB} MB or less.`
     );
   }
 
@@ -226,6 +234,6 @@ export async function prepareImage(file, rules = IMAGE_RULES) {
 
   if (fits) return original;
   throw new Error(
-    `Image is too huge. It cannot be reduced to ${rules.maxUploadBytes / MB} MB without losing quality. Please upload a smaller image.`
+    `${rules.tooBigText}. It cannot be reduced to ${rules.maxUploadBytes / MB} MB without losing quality. Please upload a smaller image.`
   );
 }

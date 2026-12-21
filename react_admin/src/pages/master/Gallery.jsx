@@ -6,8 +6,10 @@ import { BiPencil, BiTrash } from "react-icons/bi";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import axiosInstance from "../../helper/constants/axiosInstance";
 const adminAlias = import.meta.env.VITE_API_ADMIN_ALIAS;
-const baseURL = import.meta.env.VITE_API_BASE_URL_BACKEND + "/api";
 import { FaVideo } from "react-icons/fa";
+import ImageUploadField from "../../components/ImageUploadField";
+import { uploadImage } from "../../helper/uploadImage";
+import { GALLERY_IMAGE_RULES } from "../../helper/imageCompress";
 import { getDownloadUrl } from "../../api";
 import { GALLERY_TYPE, GALLERY_TYPE_OPTIONS, getGalleryTypeLabel } from "../../constants/galleryType";
 
@@ -31,7 +33,7 @@ function Gallery() {
 
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-  const [fileError, setFileError] = useState("");
+  const [preparing, setPreparing] = useState(0); // images being compressed
   const [uploadMediaFile, setUploadMediaFile] = useState(null);
   const [filteredData, setFilteredData] = useState({});
   const [search, setSearch] = useState({
@@ -130,7 +132,6 @@ function Gallery() {
     });
     setPreviewUrl(item.filePath);
     setUploadMediaFile(null);
-    setFileError("");
     setShow(true);
   };
   
@@ -168,37 +169,12 @@ function Gallery() {
     getGalleries();
   };
 
-  const getUploadUrl = async (file) => {
-    const response = await fetch(`${baseURL}/enquiry/generateUrl`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fileName: file.name,
-        fileType: file.type,
-      }),
-    });
-    return response.json();
-  };
-
   const formProcess = async () => {
-    // console.log("fileObject >>", `${baseURL}/enquiry/upload-url`, uploadMediaFile);
-
-    const { uploadUrl, fileUrl } = await getUploadUrl(uploadMediaFile);
-    console.log("s3 url >>", uploadUrl, " ::::", fileUrl);
-
-    const uploadRes = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Type": uploadMediaFile.type },
-      body: uploadMediaFile,
-    });
-    console.log("uploadRes", uploadRes);
-    // const uploadRes = { status : 200 }
-    if (uploadRes.status == 200) {
-      if(mode == 'add'){
-        await addMedia(fileUrl.trim());
-      }else{
-        await updateMedia(editId, fileUrl.trim());
-      }
+    const fileUrl = await uploadImage(uploadMediaFile);
+    if(mode == 'add'){
+      await addMedia(fileUrl);
+    }else{
+      await updateMedia(editId, fileUrl);
     }
   };
 
@@ -273,91 +249,6 @@ function Gallery() {
     setIsLoading(false);
   }
   
-    // Allowed file types
-    const allowedImgTypes = [
-      "image/svg+xml",
-      "image/jpeg",
-      "image/png",
-      "image/jpg",
-      "image/bmp",
-      "image/tiff",
-      "image/gif",
-      "image/webp",
-    ];
-    const allowedVideoTypes = [
-        "video/mp4",
-        "audio/mpeg",
-        "video/x-ms-wmv",
-        "webm",
-        "mkv",
-        "flv",
-        "vob",
-        "mov",
-        "avi",
-        "wmv",
-        "yuv",
-        "amv",
-        "mp4",
-        "mpg",
-        "svi",
-        "3gp",
-        "3g2",
-    ];
-    const MAX_IMAGE_SIZE = 200 * 1024 * 1024; // 200 MB
-    const MAX_VIDEO_SIZE = 500 * 1024 * 1024; // 500 MB
-    const MAX_IMAGE_SIZE_LBL = "200 MB";
-    const MAX_VIDEO_SIZE_LBL = "500 MB";
-
-    const fileUploadEvent = (file) => {
-      const selected = file; //e.target.files[0];
-      setFileError(""); // reset
-      if (!selected) return;
-      console.log("fileType", selected.type, formData);
-      // if(formData.type.trim() == 'video'){
-      //   if (!allowedVideoTypes.includes(selected.type)) {
-      //       setFileError(
-      //       "Only WEBM, MP4, MP3, AVI, VOB, MKV, MOV, FLV, AMV, MPG, WMV, 3GP, 3G2, SVI files are allowed."
-      //       );
-      //       setUploadMediaFile(null);
-      //       return;
-      //   }
-      //   if (selected.size > MAX_VIDEO_SIZE) {
-      //     setFileError(`File size must be less than ${MAX_VIDEO_SIZE_LBL}.`);
-      //     setUploadMediaFile(null);
-      //     return;
-      //   }
-      // }else{
-        if (!allowedImgTypes.includes(selected.type)) {
-            setFileError(
-            "Only JPEG, PNG, JPG, TIFF, GIF, WEBP, SVG, BMP files are allowed."
-            );
-            setUploadMediaFile(null);
-            return;
-        }  
-        if (selected.size > MAX_IMAGE_SIZE) {
-          setFileError(`File size must be less than ${MAX_IMAGE_SIZE_LBL}.`);
-          setUploadMediaFile(null);
-          return;
-        }      
-      // }
-      setUploadMediaFile(selected);
-    };
-    const handleFileChange = (e) => {
-      // console.log("handleFileChange >>");
-      const file = e.target.files[0];
-      if (!file) return;
-
-      fileUploadEvent(file);
-      setPreviewUrl(URL.createObjectURL(file));
-    };
-    const handleTypeChange = (type) => {
-      setFormData((prev) => ({...prev,
-        type,
-      }));
-      setUploadMediaFile(null);
-      setFileError("");
-    };
-
     const validation = (values) => {
         setError("");
         let hasError = false;
@@ -373,31 +264,6 @@ function Gallery() {
         if (mode === "add" && (!uploadMediaFile || uploadMediaFile == null)) {
           setError("Media file is required");
           hasError = true;
-        }
-        if(uploadMediaFile){
-          // if(formData.type.trim() == 'video'){
-          //   if (!allowedVideoTypes.includes(uploadMediaFile.type)) {
-          //       setFileError(
-          //       "Only WEBM, MP4, MP3, AVI, VOB, MKV, MOV, FLV, AMV, MPG, WMV, 3GP, 3G2, SVI files are allowed."
-          //       );
-          //       hasError = true;
-          //   }
-          //   if (uploadMediaFile.size > MAX_VIDEO_SIZE) {
-          //     setFileError(`File size must be less than ${MAX_VIDEO_SIZE_LBL}.`);
-          //     hasError = true;
-          //   }
-          // }else{
-            if (!allowedImgTypes.includes(uploadMediaFile.type)) {
-                setFileError(
-                "Only JPEG, PNG, JPG, TIFF, GIF, WEBP, SVG, BMP files are allowed."
-                );
-                hasError = true;
-            }  
-            if (uploadMediaFile.size > MAX_IMAGE_SIZE) {
-              setFileError(`File size must be less than ${MAX_IMAGE_SIZE_LBL}.`);
-              hasError = true;
-            }      
-          // }
         }
         return hasError;
     };
@@ -672,36 +538,23 @@ function Gallery() {
                         Lower numbers show first on the website. Leave empty to show after ordered media.
                       </Form.Text>
                     </FloatingLabel>
-                    {mode === "edit" && previewUrl && (
-                      <div className="mb-3 text-center">
-                          <img
-                            src={previewUrl}
-                            alt="preview"
-                            style={{ maxHeight: "150px", borderRadius: "8px" }}
-                          />
-                        <div className="text-muted mt-1">
-                          <small>Current media</small>
-                        </div>
-                      </div>
-                    )}
-                    <Form.Group className="mb-12">
-                      <Form.Label className="fw-medium">
-                        <small>(Max. FileSize {MAX_IMAGE_SIZE_LBL})</small>
-                        <span className="text-danger">*</span>
-                      </Form.Label>
-                      {fileError && (
-                        <p className="mt-2 text-sm text-red-600 text-danger"><small>⚠️ {fileError}</small></p>
-                      )}
-                      <Form.Control type="file" disabled={!formData.type} onChange={handleFileChange} />
-                    </Form.Group>
-                    
+                    <ImageUploadField
+                      label="Image"
+                      required
+                      rules={GALLERY_IMAGE_RULES}
+                      file={uploadMediaFile}
+                      viewUrl={previewUrl}
+                      onFileChange={setUploadMediaFile}
+                      onBusyChange={(isBusy) => setPreparing((count) => count + (isBusy ? 1 : -1))}
+                      disabled={!formData.type || isSubmit}
+                    />
                     </Form>
             </Modal.Body>
             <Modal.Footer>
                 <Button variant="secondary" onClick={() => setShow(false)}>
                     Cancel
                 </Button>
-                <Button onClick={handleSubmit}  disabled={isSubmit}>
+                <Button onClick={handleSubmit}  disabled={isSubmit || preparing > 0}>
                     <span className="nav-link-text">{mode === "add" ? "Save" : "Update"}</span>
                 </Button>                
             </Modal.Footer>            
