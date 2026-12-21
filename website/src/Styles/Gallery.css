@@ -49,11 +49,17 @@
   
   /* Masonry Grid Layout */
   .masonry-gallery {
-    column-count: 3;
-    column-gap: 15px;
+    display: flex; /* number of columns: see Gallery.js */
+    align-items: flex-start;
+    gap: 15px;
     padding: 20px;
     max-width: 1100px;
     margin: auto;
+  }
+
+  .gallery-column {
+    flex: 1;
+    min-width: 0;
   }
   
   .gallery-item {
@@ -103,17 +109,7 @@
   }
   
   /* Responsive Design */
-  @media (max-width: 900px) {
-    .masonry-gallery {
-      column-count: 2;
-    }
-  }
-  
   @media (max-width: 600px) {
-    .masonry-gallery {
-      column-count: 1;
-    }
-  
     .gallery-hero {
       height: 250px;
     }
