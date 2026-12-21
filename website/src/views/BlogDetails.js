@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { useParams } from "next/navigation";
 import { FaHeart, FaComment, FaShareAlt, FaCalendarAlt, FaClock, FaUser } from "react-icons/fa";
 import "../Styles/BlogDetails.css";
-import { formatDate, readingTime, BLOG_TIME_ZONE } from "@/utils/dateFormat";
+import { formatDate, normalizeSpaces, readingTime, BLOG_TIME_ZONE } from "@/utils/dateFormat";
       
 const BlogDetails = ({pageData}) => {
 
@@ -49,7 +49,7 @@ const BlogDetails = ({pageData}) => {
           {              
             (blog.remarks) ?
             <>
-            <div dangerouslySetInnerHTML={{ __html: blog.remarks || "" }} />
+            <div dangerouslySetInnerHTML={{ __html: normalizeSpaces(blog.remarks) }} />
             </>: ''
           }
 {/*                 

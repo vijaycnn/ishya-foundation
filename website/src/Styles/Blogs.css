@@ -75,6 +75,20 @@
     color: #555;
 }
 
+/* An icon and its text stay together when the row wraps on a phone */
+.blog-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Author / date / reading time icons: same size as on the live site */
+.blog-meta .icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
 .blog-excerpt {
     font-size: 16px;
     color: #444;
@@ -103,6 +117,7 @@
 
     .blog-meta {
         justify-content: center;
+        flex-wrap: wrap;
     }
     
 }

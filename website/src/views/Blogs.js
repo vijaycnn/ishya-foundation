@@ -131,9 +131,9 @@ const Blogs = ({pageData}) => {
             <div className="blog-content">
               <Link href={`/blog/${blog.slug}`} className="blog-title">{blog.title}</Link>
               <div className="blog-meta">
-               {blog.publishBy && <><FaUser className="icon" /> <span>{blog.publishBy}</span></>}
-                {blog.publishAt && <><FaCalendarAlt className="icon" /> <span>{formatDate(blog.publishAt, BLOG_TIME_ZONE)}</span></>}
-                {blog.remarks && <><FaClock className="icon" /> <span>{readingTime(blog.remarks)}</span></>}
+               {blog.publishBy && <span className="blog-meta-item"><FaUser className="icon" /> <span>{blog.publishBy}</span></span>}
+                {blog.publishAt && <span className="blog-meta-item"><FaCalendarAlt className="icon" /> <span>{formatDate(blog.publishAt, BLOG_TIME_ZONE)}</span></span>}
+                {blog.remarks && <span className="blog-meta-item"><FaClock className="icon" /> <span>{readingTime(blog.remarks)}</span></span>}
               </div>
               <Link href={`/blog/${blog.slug}`} className="blog-excerpt">{truncateHtml(blog.remarks, 380)}
               {/* {              

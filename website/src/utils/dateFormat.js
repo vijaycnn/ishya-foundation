@@ -30,6 +30,16 @@ function htmlToText(html) {
         .trim();
 }
 
+// Text pasted into the admin editor often has non-breaking spaces between all its words. The
+// browser then sees one endless word and cuts it in the middle of a word at the end of each
+// line. Turns them into normal spaces; a paragraph holding nothing else stays a blank line.
+export function normalizeSpaces(html) {
+    return String(html || "").replace(
+        /<p[^>]*>[ \n]*(?:(?:&nbsp;|&#160;|&#xa0;|\u00a0)[ \n]*)+<\/p>|&nbsp;|&#160;|&#xa0;|\u00a0/gi,
+        (match) => (match.startsWith("<") ? "<p><br></p>" : " ")
+    );
+}
+
 // Reading time of a blog at an average of 200 words a minute, e.g. "7 min"
 export function readingTime(html) {
     if (!html) return "";
