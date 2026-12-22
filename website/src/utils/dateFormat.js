@@ -33,9 +33,16 @@ function htmlToText(html) {
 // Text pasted into the admin editor often has non-breaking spaces between all its words. The
 // browser then sees one endless word and cuts it in the middle of a word at the end of each
 // line. Turns them into normal spaces; a paragraph holding nothing else stays a blank line.
+// Also the narrow (U+202F) and figure (U+2007) no-break spaces some apps copy (Mac, Excel, PDF).
+const NO_BREAK_SPACE = "&nbsp;|&#160;|&#xa0;|\\u00a0|&#8239;|&#x202f;|\\u202f|&#8199;|&#x2007;|\\u2007";
+const NO_BREAK_SPACES = new RegExp(
+    `<p[^>]*>[ \\n]*(?:(?:${NO_BREAK_SPACE})[ \\n]*)+<\\/p>|${NO_BREAK_SPACE}`,
+    "gi"
+);
+
 export function normalizeSpaces(html) {
     return String(html || "").replace(
-        /<p[^>]*>[ \n]*(?:(?:&nbsp;|&#160;|&#xa0;|\u00a0)[ \n]*)+<\/p>|&nbsp;|&#160;|&#xa0;|\u00a0/gi,
+        NO_BREAK_SPACES,
         (match) => (match.startsWith("<") ? "<p><br></p>" : " ")
     );
 }

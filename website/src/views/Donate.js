@@ -15,6 +15,7 @@ import {
   DEFAULT_DONATION_URL,
   getDonationUrl,
 } from "@/constants/donationCategories";
+import { normalizeSpaces } from "@/utils/dateFormat";
 
 
 const Donate = ({pageData}) => {
@@ -61,7 +62,7 @@ const Donate = ({pageData}) => {
           pageData?.title ? (
             <>
               <div
-                dangerouslySetInnerHTML={{ __html: pageData?.title || "" }}
+                dangerouslySetInnerHTML={{ __html: normalizeSpaces(pageData?.title) }}
               />
             </>
           ) : ("")}
@@ -79,7 +80,7 @@ const Donate = ({pageData}) => {
           pageData?.shortDesc ? (
             <>
               <div
-                dangerouslySetInnerHTML={{ __html: pageData?.shortDesc || "" }}
+                dangerouslySetInnerHTML={{ __html: normalizeSpaces(pageData?.shortDesc) }}
               />
             </>
           ) : ("")}
@@ -92,7 +93,7 @@ const Donate = ({pageData}) => {
           pageData?.remarks ? (
             <>
               <div
-                dangerouslySetInnerHTML={{ __html: pageData?.remarks || "" }}
+                dangerouslySetInnerHTML={{ __html: normalizeSpaces(pageData?.remarks) }}
               />
             </>
           ) : ("")}
@@ -130,7 +131,7 @@ const Donate = ({pageData}) => {
           pageData?.donateDesc ? (
             <>
               <div
-                dangerouslySetInnerHTML={{ __html: pageData?.donateDesc || "" }}
+                dangerouslySetInnerHTML={{ __html: normalizeSpaces(pageData?.donateDesc) }}
               />
             </>
           ) : ("")}
